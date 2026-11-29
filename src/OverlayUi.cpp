@@ -193,6 +193,8 @@ void DrawHdrDiagnostics(const hdr::Status& status){
     if(status.engineDevice>=0)
         ImGui::TextDisabled("Engine output: %d | HDR rendering: %s",status.engineDevice,status.renderCapability==1?"enabled":"unavailable");
     if(status.protectedViewport)ImGui::TextDisabled("Windowed focus recovery: mod HDR10 viewport");
+    if(status.uiBlendSeen)ImGui::TextDisabled("Game HDR compositor detected");
+    if(status.calibratedGameUi)ImGui::TextDisabled("Calibrated game interface shader used");
 }
 
 void DrawHdr(Context& c){
@@ -213,6 +215,7 @@ void DrawHdr(Context& c){
 
     if(output.mode>0){
         if(layout::Group("Interface")){
+            if(ImGui::IsItemToggledOpen()&&c.queryHdrStatus)status=c.queryHdrStatus();
             ImGui::Indent();
             constexpr const char* compositions[]={"Auto","Standard","HDR blend"};
             int selection=output.uiComposition+1;
@@ -220,23 +223,36 @@ void DrawHdr(Context& c){
                 output.uiComposition=selection-1;
                 changed=true;
             }
-            HelpText("Composition changes apply after restart. Auto selects HDR blend when the interface level is customized.");
+            HelpText("Auto enables HDR blending for the mod's HDR output. Changing composition requires a restart.");
             if(output.uiComposition!=0){
+                if(output.dxgiSignaling){
+                    changed|=ImGui::Checkbox("Correct game menu and HUD colors",&output.correctUiColors);
+                    if(output.correctUiColors&&!status.calibratedGameUi)
+                        ImGui::TextDisabled("Waiting for the game's HDR compositor.");
+                }
+                const bool calibrated=output.dxgiSignaling&&output.correctUiColors;
                 bool custom=output.uiBrightness>=0;
                 if(ImGui::Checkbox("Customize game interface brightness",&custom)){
-                    output.uiBrightness=custom?1.5f:-1;
+                    output.uiBrightness=custom?(calibrated?1.f:1.5f):-1;
                     changed=true;
                 }
-                if(custom){
-                    changed|=NumberRow("Game menu and HUD brightness","HDRUIBrightness",&output.uiBrightness,0,4,1.5f,"%.2f","%.3f");
-                    if(status.modHdrActive&&status.uiBlendSeen)HelpText("Live with the game's HDR blend. 1.0 is the engine reference level.");
-                    else HelpText("Applies when the game's HDR blend is active.");
+                if(custom&&calibrated){
+                    float white=std::max(1.f,output.uiBrightness*hdr::UiWhiteNits);
+                    if(NumberRow("Game UI reference white","HDRUIWhite",&white,1,4*hdr::UiWhiteNits,hdr::UiWhiteNits,"%.0f nits","%.0f")){
+                        output.uiBrightness=white/hdr::UiWhiteNits;
+                        changed=true;
+                    }
+                    HelpText("Changes white in the game menus and HUD while the color correction is active.");
+                }else if(custom){
+                    changed|=NumberRow("Native HDR blend level","HDRUIBrightness",&output.uiBrightness,hdr::MinimumUiGain,4,1.5f,"%.2f","%.3f");
+                    HelpText("Applies live when the game's HDR blend is active.");
                 }
             }
             ImGui::Unindent();
         }
         if(layout::Group("Advanced output")){
             ImGui::Indent();
+            HelpText("Changes here apply after restart. These settings configure the output signal.");
             constexpr const char* buffers[]={"Match output profile","Keep native buffer","10-bit RGB10A2","16-bit float RGBA"};
             changed|=Choice("Buffer format",&output.buffer,buffers,IM_ARRAYSIZE(buffers));
             if(!hdr::CompatibleBuffer(output))
@@ -249,7 +265,7 @@ void DrawHdr(Context& c){
                     changed|=NumberRow("Mastering black (nits)","HDRBlack",&output.minNits,0,20,.001f,"%.4f","%.4f");
                     changed|=NumberRow("Content peak (MaxCLL)","HDRCLL",&output.maxCLL,1,10000,1000,"%.0f","%.0f");
                     changed|=NumberRow("Frame-average peak (MaxFALL)","HDRFALL",&output.maxFALL,1,output.maxCLL,400,"%.0f","%.0f");
-                    HelpText("Metadata describes the content to the display. The selected profile sets the game's tone curve.");
+                    HelpText("Your display may ignore HDR10 metadata. Choose the output profile to change the game's tone curve.");
                 }
             }
             ImGui::Unindent();

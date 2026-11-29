@@ -80,6 +80,12 @@ internal static class UpdateEngineSafetyTests {
                 value=File.ReadAllText(engine,encoding);
                 Check(!File.Exists(ledger)&&value.Contains("r.HDR.Display.OutputDevice=1")&&value.Contains("r.HDR.Display.ColorGamut=1")&&value.Contains("r.HDR.UI.Level=0.75")&&!value.Contains("r.AllowHDR=")&&!value.Contains("r.HDR.EnableHDROutput=")&&!value.Contains("r.HDR.UI.CompositeMode="),"HDR Native restores previous values and removes only originally absent keys");
             }
+            File.WriteAllText(mod,"[HDR]\r\nOutputMode=1\r\nUIBrightness=-1\r\n",encoding);
+            Check(UpdateEngine.ApplyRenderQualityFiles(mod,engine,delegate{return false;})==6&&
+                File.ReadAllText(engine,encoding).Contains("r.HDR.UI.CompositeMode=1"),
+                "Auto enables the HDR compositor even with a native interface level");
+            File.WriteAllText(mod,"[HDR]\r\nOutputMode=-1\r\n",encoding);
+            UpdateEngine.ApplyRenderQualityFiles(mod,engine,delegate{return false;});
             File.WriteAllText(engine,initial.Replace("r.HDR.UI.Level=0.75","r.HDR.UI.Level=1.5"),encoding);
             File.WriteAllText(ledger,"{\"r.HDR.UI.Level\":[\"0.75\",\"1.5\"]}",new UTF8Encoding(false));
             File.WriteAllText(mod,"[HDR]\r\nOutputMode=3\r\nUIBrightness=2\r\nUIComposition=0\r\n",encoding);

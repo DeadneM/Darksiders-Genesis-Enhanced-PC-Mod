@@ -1,7 +1,7 @@
 #pragma once
+#include "HdrShaderColor.h"
 #include "imgui_impl_dx11.h"
 #include <d3d11.h>
-#include <d3dcompiler.h>
 #include <wrl/client.h>
 
 namespace dg::hdr::overlay_color {
@@ -20,19 +20,14 @@ float4 main(Pixel input) : SV_Target {
     const float4 ui=input.color*atlas.Sample(atlasSampler,input.uv);
     const float3 rgb=float3(DecodeSrgb(ui.r),DecodeSrgb(ui.g),DecodeSrgb(ui.b));
 #if HDR10
-    const float3 bt2020=mul(float3x3(0.627404,0.329283,0.043313,
-        0.069097,0.919540,0.011363,0.016391,0.088013,0.895596),rgb);
-    const float3 p=pow(max(bt2020,0.0)*(160.0/10000.0),0.1593017578125);
-    const float3 encoded=pow((0.8359375+18.8515625*p)/(1.0+18.6875*p),78.84375);
+    const float3 encoded=EncodePq(ToBt2020(rgb)*UI_WHITE_NITS);
 #else
-    const float3 encoded=rgb*(160.0/80.0);
+    const float3 encoded=rgb*(UI_WHITE_NITS/80.0);
 #endif
     return float4(encoded,ui.a);
 }
 )HLSL";
-    const D3D_SHADER_MACRO macros[]={{"HDR10",pq?"1":"0"},{nullptr,nullptr}};
-    return D3DCompile(source,sizeof(source)-1,"DGE HDR overlay",macros,nullptr,"main","ps_4_0",
-        D3DCOMPILE_OPTIMIZATION_LEVEL3,0,bytecode,nullptr);
+    return CompileColorShader(source,pq,"DGE HDR overlay",bytecode);
 }
 
 class PixelShader {

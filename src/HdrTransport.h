@@ -1,5 +1,6 @@
 #pragma once
 #include "HdrNativeViewport.h"
+#include "HdrGameUiFeature.h"
 namespace dg::hdr {
 // One pair of format and encoding checks per surface/resize, with no
 // vendor restriction or repeated COM calls while the surface stays active.
@@ -21,7 +22,10 @@ inline bool ModHdrActive(IDXGISwapChain* chain){
         transport.applied&&transport.hdrDisplay&&transport.renderAfter==1;
 }
 
-inline void InvalidateTransport(){viewport::generation.fetch_add(1,std::memory_order_release);}
+inline void InvalidateTransport(){
+    game_ui::transportActive.store(false,std::memory_order_release);
+    viewport::generation.fetch_add(1,std::memory_order_release);
+}
 
 inline HRESULT ApplyHDR10Metadata(IDXGISwapChain* chain,const Settings& settings){
     Microsoft::WRL::ComPtr<IDXGISwapChain4> output;
@@ -57,6 +61,7 @@ inline bool ServiceTransport(IDXGISwapChain* chain){
     wchar_t windowClass[64]{};DWORD pid=0;GetWindowThreadProcessId(d.OutputWindow,&pid);
     if(pid!=GetCurrentProcessId()||!GetClassNameW(d.OutputWindow,windowClass,64)||wcscmp(windowClass,L"UnrealWindow"))return false;
     if(!same){engineRetryAt=0;retriedAfterEngineApply=false;}
+    game_ui::transportActive.store(false,std::memory_order_release);
     attemptedGeneration=generation;
     attemptedChain=chain;transport={};transport.attempted=true;transport.format=unsigned(d.BufferDesc.Format);
     const bool pq=PQ(startup.mode);
@@ -83,6 +88,7 @@ inline bool ServiceTransport(IDXGISwapChain* chain){
         transport.hdrDisplay=SUCCEEDED(chain->GetDevice(IID_PPV_ARGS(device.GetAddressOf())))&&viewport::HasHdrDisplay(chain);
         if(transport.hdrDisplay&&engine_profile::EnableRenderCapability())transport.renderAfter=1;
         if(pq)transport.metadata=ApplyHDR10Metadata(chain,startup);
+        game_ui::transportActive.store(ModHdrActive(chain),std::memory_order_release);
     }
     return true;
 }

@@ -113,7 +113,8 @@ namespace DarksidersGenesisUpdater {
             string signaling=RenderRead("HDR","DXGISignaling",modIni);
             int toggle;
             // Keep the startup encoding SDR until the ASI has a working PQ swap chain.
-            bool managedPq=pq&&(signaling==null||(int.TryParse(signaling,out toggle)&&toggle!=0));
+            bool useDxgi=signaling==null||(int.TryParse(signaling,out toggle)&&toggle!=0);
+            bool managedPq=pq&&useDxgi;
             var values=new double[]{-1,-1,-1,-1,-1,-1,-1};
             // Preserve a conflicting choice without applying it to the renderer.
             if(mode>0&&buffer>=2&&buffer!=(pq?2:3))return values;
@@ -123,7 +124,7 @@ namespace DarksidersGenesisUpdater {
                 values[3]=pq&&!managedPq?2:0;
             }
             if(mode>0&&buffer!=1)values[6]=pq?4:3;
-            if(mode>0)values[4]=composition>=0?composition:brightness>=0?1:-1;
+            if(mode>0)values[4]=composition>=0?composition:useDxgi||brightness>=0?1:-1;
             return values;
         }
         internal static int ApplyRenderQualityAfterExit(string folder) {

@@ -43,8 +43,9 @@ int main(int argc,char** argv){
     for(size_t i=0;i<dg::postprocess::Count;++i)check(generated.postProcess[i]==-1,"new postprocess entries default Native");
     check(dg::runtime::Get().postProcessMask.load()==0,"Native catalog has no active per-frame work");
     for(float v:generated.renderQuality)check(v==-1,"restart rendering choices default Native");
-    check(generated.hdrOutput.mode==-1&&generated.hdrOutput.uiBrightness==-1&&generated.hdrOutput.uiComposition==-1,
-        "HDR requests default Native without changing old profiles");
+    check(generated.hdrOutput.mode==-1&&generated.hdrOutput.uiBrightness==-1&&
+        generated.hdrOutput.uiComposition==-1&&generated.hdrOutput.correctUiColors,
+        "HDR defaults to Native with calibration ready when an HDR profile is selected");
     check(generated.updaterAutoCheck,"approved defaults check the selected update channel at startup");
     check(generated.tps3DAimEnabled&&dg::runtime::Get().tps3DAimEnabled.load(),"missing option enables 3D aiming by default");
     check(generated.molochBossCrashFixEnabled&&dg::runtime::Get().molochBossCrashFixEnabled.load(),"captured subtitle crash guard defaults ON in store and runtime");
@@ -297,6 +298,9 @@ int main(int argc,char** argv){
         "HDR10 preferences survive a full save and load");
     check(renamed.showStrifeStowedBlades&&dg::runtime::Get().showStrifeStowedBlades.load(),
         "stowed blade setting still roundtrips into runtime");
+    renamed.hdrOutput.correctUiColors=false;
+    check(renamed.SaveNow()&&renamed.Load()&&!renamed.hdrOutput.correctUiColors&&
+        !dg::runtime::Get().hdrCorrectUiColors.load(),"game UI calibration opt-out persists live");
     renamed.hdrOutput.mode=-1;
     check(renamed.SaveNow()&&renamed.Load()&&dg::runtime::Get().hdrUiBrightness.load()==1.25f,
         "a pending Native profile leaves the live brightness of an already launched HDR session alone");

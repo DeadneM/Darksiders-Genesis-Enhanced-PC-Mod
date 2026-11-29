@@ -7062,3 +7062,8 @@ Compilation Windows x64 et ZIP contrôlés, 86 tests passés. La validation en j
 L'appel de résolution global a été retiré. Le viewport reçoit le drapeau natif en entrée et reste fenêtré après création PQ confirmée de la chaîne flip. Les deux variantes du shader d'interface du mod sont vérifiées par le compilateur D3D. Le panneau distingue l'encodage du contenu, la composition de l'interface et les métadonnées. [Analyse et essai](V1_190_SCOPED_HDR_OUTPUT_INTERFACE_REVIEW.md).
 
 Compilation Windows x64 et ZIP contrôlés, 86 tests passés. La validation en jeu porte sur le focus HDR10, le plein écran SDR et la lisibilité du panneau. [Reçu du ZIP](V1_190_DELIVERY_RECEIPT.md).
+
+
+# V1.191 — composition du HUD dans la sortie HDR
+
+Les deux shaders du cache global PCD3D_SM5 et leur contrat de textures ont été identifiés. La composition corrigée préserve les pixels hors de l'interface et pilote le blanc en nits. Un essai D3D11 logiciel utilise les mêmes slots et le niveau natif à b0 + 0xAC. [Diagnostic et critères](V1_191_HDR_GAME_UI_COMPOSITION_REVIEW.md).

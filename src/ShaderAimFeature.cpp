@@ -1,6 +1,7 @@
 #include "ShaderAimFeature.h"
 #include "RuntimeSettings.h"
 #include "AimShaderCatalog.h"
+#include "HdrGameUiFeature.h"
 
 #include <MinHook.h>
 #include <windows.h>
@@ -64,6 +65,7 @@ HRESULT STDMETHODCALLTYPE HookCreatePS(
     const HRESULT result = original(device, code, length, linkage, out);
     if (SUCCEEDED(result) && out && *out && code && length && length < 4u * 1024u * 1024u) {
         ++g_creationCount;
+        dg::hdr::game_ui::Observe(device,code,length,*out,original,g_logger);
         if(!aim_shader_catalog::MayMatchSize(length))return result;
         const uint32_t hash = aim_shader_catalog::BytecodeCRC32(code, length);
         const auto* signature=aim_shader_catalog::Find(hash);
@@ -86,7 +88,8 @@ HRESULT STDMETHODCALLTYPE HookCreatePS(
 void STDMETHODCALLTYPE HookSetPS(
     ID3D11DeviceContext* ctx, ID3D11PixelShader* shader,
     ID3D11ClassInstance* const* classes, UINT count) {
-    if (g_originalSetPS) g_originalSetPS(ctx, shader, classes, count);
+    if(g_originalSetPS&&!dg::hdr::game_ui::BindCorrected(ctx,shader,count,g_originalSetPS))
+        g_originalSetPS(ctx,shader,classes,count);
     // No known aim shader means no context can need filtering yet. Keep
     // forwarding native bindings, but avoid two locks and a map update.
     if (!g_ready.load(std::memory_order_relaxed) || !ctx ||
@@ -199,6 +202,7 @@ Telemetry GetTelemetry() {
 
 void Shutdown() {
     g_ready.store(false, std::memory_order_release);
+    dg::hdr::game_ui::Shutdown(g_logger);
     if (g_logger) g_logger("Aim shaders totals: matchedPS=%u blockedDraws=%u drawCalls=not-collected",
         g_matchCount.load(), g_blockCount.load());
     if(g_logger)g_logger("Aim shader capture V1.151: successfulCreations=%u lineCRCSeen=%u arcCRCSeen=%u; counters only, Moloch repair NOT validated",

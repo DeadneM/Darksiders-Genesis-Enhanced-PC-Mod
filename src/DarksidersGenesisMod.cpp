@@ -3099,6 +3099,7 @@ dg::hdr::Status QueryHdrOutputStatus(){
     status.startup=dg::hdr::engine_profile::startup;
     status.modHdrActive=dg::hdr::ModHdrActive(g_gameSwapChain);
     status.uiBlendSeen=dg::hdr::ui::blendSeen.load(std::memory_order_relaxed);
+    status.calibratedGameUi=dg::hdr::game_ui::used.load(std::memory_order_relaxed);
     status.protectedViewport=dg::hdr::viewport::OwnsFlip(g_gameSwapChain);
     const auto engine=dg::hdr::engine_profile::Read(true);
     status.engineDevice=engine.outputDevice;status.engineGamut=engine.gamut;
@@ -4479,6 +4480,7 @@ DWORD WINAPI MainThread(LPVOID) {
         g_targetValidation.reason.c_str()
     );
 
+    dg::hdr::game_ui::Configure(g_config.hdrOutput,g_targetValidation.exact);
     dg::hdr::engine_profile::Initialize(g_config.hdrOutput,g_targetValidation.exact,&FeatureLog);
     if(dg::hdr::ManagedPq(g_config.hdrOutput)){
         const bool hdrViewport=dg::hdr::engine_profile::supported.load(std::memory_order_acquire)&&

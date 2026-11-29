@@ -51,6 +51,11 @@ void Run(){
     auto active=pq;
     active.dxgiSignaling=true;
     Check(hdr::NeedsRestart(next,active),"HDR10 metadata is a startup change");
+    next=active;
+    next.uiBrightness=-1;
+    next.correctUiColors=false;
+    Check(hdr::UiCompositionRequest(next)==1&&!hdr::NeedsRestart(next,active),
+        "Auto managed HDR keeps the compositor when gain or calibration is changed live");
     next=active={};
     next.buffer=2;
     Check(!hdr::NeedsRestart(next,active),"dormant HDR controls do not signal a restart in Native");

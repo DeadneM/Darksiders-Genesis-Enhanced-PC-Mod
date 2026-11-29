@@ -61,6 +61,7 @@ struct Snapshot {
     postprocess::Values postProcess=postprocess::NativeValues();
     float renderResolution=-1,renderReflections=-1;
     float hdrUiBrightness=-1;
+    bool hdrCorrectUiColors=true;
     camera_blur::Profile nativeBlur=camera_blur::NativeDefaults,tpsBlur=camera_blur::TpsDefaults;
     bool cameraOrbitInputEnabled = true; // derived: mouse OR controller
     bool cameraControllerOrbitEnabled = true;
@@ -203,6 +204,7 @@ struct State {
     std::atomic_uint64_t postProcessMask{0};
     std::atomic<float> renderResolution{-1},renderReflections{-1};
     std::atomic<float> hdrUiBrightness{-1};
+    std::atomic_bool hdrCorrectUiColors{true};
     camera_blur::SharedProfile nativeBlur{camera_blur::NativeDefaults},tpsBlur{camera_blur::TpsDefaults};
     std::atomic_bool tpsViewGameplay{false};
     std::atomic_ullong tpsGameplayViewTick{0};

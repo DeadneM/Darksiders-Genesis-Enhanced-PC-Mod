@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <cmath>
 namespace dg::hdr {
+inline constexpr float UiWhiteNits=160.f;
+inline constexpr float MinimumUiGain=1.f/UiWhiteNits;
 // -1 Native, 0 SDR, 1/2 HDR10 1000/2000 nits, 3/4 scRGB 1000/2000 nits.
 struct Settings {
     int mode=-1;
@@ -10,6 +12,7 @@ struct Settings {
     bool dxgiSignaling=true,customMetadata=false;
     float peakNits=1000,minNits=.001f,maxCLL=1000,maxFALL=400;
     int uiComposition=-1;
+    bool correctUiColors=true;
 };
 inline constexpr bool PQ(int mode){return mode==1||mode==2;}
 // Buffer choices: match the profile, native, RGB10, or float16.
@@ -23,7 +26,8 @@ inline constexpr bool ViewportFullscreen(bool requested,bool acceptedModHdr10){
     return requested&&!acceptedModHdr10;
 }
 inline constexpr int UiCompositionRequest(const Settings& s){
-    return s.uiComposition>=0?s.uiComposition:s.uiBrightness>=0?1:-1;
+    if(s.uiComposition>=0)return s.uiComposition;
+    return s.dxgiSignaling||s.uiBrightness>=0?1:-1;
 }
 inline constexpr bool NeedsRestart(const Settings& chosen,const Settings& session){
     if(chosen.mode!=session.mode)return true;

@@ -1,3 +1,7 @@
+# V1.191 sur debug — couleurs des menus du jeu en HDR
+
+Composition linéaire du HUD et des menus, blanc de référence réglable en nits et indication de l'utilisation du shader. Les profils HDR10 et scRGB existants déterminent la courbe de la scène. [Périmètre et essai](docs/V1_191_HDR_GAME_UI_COMPOSITION_REVIEW.md).
+
 # V1.190 sur debug — interface HDR et protection ciblée
 
 **Construite et contrôlée.** 86 tests passent sur Windows x64. [ZIP V1.190](https://raw.githubusercontent.com/DeadneM/Darksiders-Genesis-Enhanced-PC-Mod/3bce7117fca9588490b2e4d006bed481551dc13d/downloads/DarksidersGenesis_V1.190_SCOPED_HDR_OUTPUT_INTERFACE_TEST.zip) · [Livraison et statut](docs/V1_190_DELIVERY_RECEIPT.md).

@@ -1,4 +1,5 @@
 #pragma once
+#include "HdrSettings.h"
 #include "RuntimeSettings.h"
 #include <MinHook.h>
 #include <intrin.h>
@@ -19,7 +20,11 @@ inline void UploadUiLevel(void* commands,void* shader,const void* parameter,cons
     if(index==0&&(caller==base+0x1472755||caller==base+0x1472CB5)){
         if(!blendSeen.load(std::memory_order_relaxed))blendSeen.store(true,std::memory_order_relaxed);
         const float level=runtime::Get().hdrUiBrightness.load(std::memory_order_relaxed);
-        if(level>=0){original(commands,shader,parameter,&level,index);return;}
+        if(level>=0){
+            const float safe=std::max(level,MinimumUiGain);
+            original(commands,shader,parameter,&safe,index);
+            return;
+        }
     }
     original(commands,shader,parameter,value,index);
 }
