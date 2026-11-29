@@ -1,5 +1,7 @@
 # V1.192 sur debug — menus HDR et réglages en direct
 
+**Construite et contrôlée.** 87 tests passent sur Windows x64. [ZIP V1.192](https://raw.githubusercontent.com/DeadneM/Darksiders-Genesis-Enhanced-PC-Mod/8f90a73197e6bf6a16bcc35f61a5aa2350f69c8d/downloads/DarksidersGenesis_V1.192_HDR_MENU_CONTRAST_LIVE_CONTROLS_TEST.zip) · [Livraison et statut](docs/V1_192_DELIVERY_RECEIPT.md).
+
 Atténuation locale derrière les panneaux translucides et application en direct des changements compatibles avec le buffer HDR actif. [Périmètre et essai](docs/V1_192_HDR_MENU_CONTRAST_LIVE_CONTROLS_REVIEW.md).
 
 # V1.191 sur debug — couleurs des menus du jeu en HDR
