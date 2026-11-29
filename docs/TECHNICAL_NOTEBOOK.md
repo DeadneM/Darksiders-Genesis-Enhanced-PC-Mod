@@ -7067,3 +7067,5 @@ Compilation Windows x64 et ZIP contrôlés, 86 tests passés. La validation en j
 # V1.191 — composition du HUD dans la sortie HDR
 
 Les deux shaders du cache global PCD3D_SM5 et leur contrat de textures ont été identifiés. La composition corrigée préserve les pixels hors de l'interface et pilote le blanc en nits. Un essai D3D11 logiciel utilise les mêmes slots et le niveau natif à b0 + 0xAC. [Diagnostic et critères](V1_191_HDR_GAME_UI_COMPOSITION_REVIEW.md).
+
+Compilation Windows x64 et ZIP contrôlés, 87 tests passés. Le test D3D11 logiciel a confirmé le niveau de blanc et le rendu des zones transparentes et partiellement couvertes. [Reçu du ZIP](V1_191_DELIVERY_RECEIPT.md).

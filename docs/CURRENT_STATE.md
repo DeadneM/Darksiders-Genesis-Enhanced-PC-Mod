@@ -1,5 +1,7 @@
 # V1.191 sur debug — interface HDR du jeu
 
+**Construite et contrôlée.** 87 tests passent sur Windows x64, dont les deux sorties de la composition HDR en D3D11 logiciel. [Livraison et statut](V1_191_DELIVERY_RECEIPT.md).
+
 Base V1.190. Le HDR10 2000 est confirmé par le journal. La correction vise la composition des menus et du HUD ainsi que le retour sur le réglage de luminosité. [Périmètre et essai](V1_191_HDR_GAME_UI_COMPOSITION_REVIEW.md).
 
 # V1.190 sur debug — HDR limité au viewport actif
