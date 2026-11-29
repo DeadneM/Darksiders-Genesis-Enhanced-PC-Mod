@@ -206,12 +206,14 @@ void DrawHdr(Context& c){
     int mode=output.mode+1;
     bool changed=Choice("Output profile",&mode,hdrModes,IM_ARRAYSIZE(hdrModes));
     if(changed)output.mode=mode-1;
-    if(status.modHdrActive){
-        ImGui::TextWrapped("Active: %s | %s",hdrModes[status.startup.mode+1],
-            hdr::PQ(status.startup.mode)?"BT.2020 / PQ":"Linear Rec.709");
+    if(c.hdrActiveMode>0){
+        ImGui::TextWrapped("Active: %s | %s",hdrModes[c.hdrActiveMode+1],
+            hdr::PQ(c.hdrActiveMode)?"BT.2020 / PQ":"Linear Rec.709");
     }else if(status.startup.mode>0)ImGui::TextWrapped("HDR output unconfirmed. See Diagnostics.");
-    if(status.checked&&hdr::NeedsRestart(output,status.startup))
-        ImGui::TextColored(ImVec4(1.f,.82f,.47f,1.f),"Restart to apply HDR changes.");
+    const bool live=c.hdrLiveControls&&hdr::SameManagedSurface(output,status.startup);
+    if(status.checked&&hdr::NeedsRestart(output,status.startup,c.hdrLiveControls))
+        ImGui::TextColored(ImVec4(1.f,.82f,.47f,1.f),"Restart to change the output setup.");
+    else if(live&&output.mode!=c.hdrActiveMode)ImGui::TextDisabled("Applying the requested HDR curve...");
 
     if(output.mode>0){
         if(layout::Group("Interface")){
@@ -223,12 +225,16 @@ void DrawHdr(Context& c){
                 output.uiComposition=selection-1;
                 changed=true;
             }
-            HelpText("Auto enables HDR blending for the mod's HDR output. Changing composition requires a restart.");
+            HelpText(live?"Composition changes apply live. Auto enables the game's HDR blend.":
+                "Auto enables HDR blending for the mod's HDR output.");
+            if(live&&c.hdrActiveComposition>=0)
+                ImGui::TextDisabled("Active composition: %s",c.hdrActiveComposition?"HDR blend":"Standard");
             if(output.uiComposition!=0){
                 if(output.dxgiSignaling){
                     changed|=ImGui::Checkbox("Correct game menu and HUD colors",&output.correctUiColors);
                     if(output.correctUiColors&&!status.calibratedGameUi)
                         ImGui::TextDisabled("Waiting for the game's HDR compositor.");
+                    HelpText("Reduces bright scenery behind translucent menu panels.");
                 }
                 const bool calibrated=output.dxgiSignaling&&output.correctUiColors;
                 bool custom=output.uiBrightness>=0;
@@ -252,7 +258,7 @@ void DrawHdr(Context& c){
         }
         if(layout::Group("Advanced output")){
             ImGui::Indent();
-            HelpText("Changes here apply after restart. These settings configure the output signal.");
+            HelpText("Changing the buffer type or signaling needs a restart.");
             constexpr const char* buffers[]={"Match output profile","Keep native buffer","10-bit RGB10A2","16-bit float RGBA"};
             changed|=Choice("Buffer format",&output.buffer,buffers,IM_ARRAYSIZE(buffers));
             if(!hdr::CompatibleBuffer(output))
@@ -265,7 +271,7 @@ void DrawHdr(Context& c){
                     changed|=NumberRow("Mastering black (nits)","HDRBlack",&output.minNits,0,20,.001f,"%.4f","%.4f");
                     changed|=NumberRow("Content peak (MaxCLL)","HDRCLL",&output.maxCLL,1,10000,1000,"%.0f","%.0f");
                     changed|=NumberRow("Frame-average peak (MaxFALL)","HDRFALL",&output.maxFALL,1,output.maxCLL,400,"%.0f","%.0f");
-                    HelpText("Your display may ignore HDR10 metadata. Choose the output profile to change the game's tone curve.");
+                    HelpText("HDR10 metadata updates live on the active HDR10 output. Your display may ignore it.");
                 }
             }
             ImGui::Unindent();
@@ -279,13 +285,13 @@ void DrawHdr(Context& c){
     }
     if(!changed)return;
     output=hdr::Normalize(output);
-    if(hdr::NeedsRestart(output,before)){
+    if(hdr::NeedsRestart(output,before,c.hdrLiveControls&&hdr::SameManagedSurface(output,status.startup))){
         const bool saved=config.SaveNow();
         const bool queued=saved&&c.queueGraphicsAdapter&&c.queueGraphicsAdapter(config.graphicsAdapter);
         *c.lastAction=!saved?"HDR preference save failed":queued?"HDR preferences saved for restart":"HDR preferences saved; exit helper unavailable";
     }else{
         config.Save();
-        *c.lastAction="HDR interface preference saved";
+        *c.lastAction="HDR preference saved";
     }
 }
 } // namespace

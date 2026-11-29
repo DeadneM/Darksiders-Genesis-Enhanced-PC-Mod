@@ -29,10 +29,19 @@ inline constexpr int UiCompositionRequest(const Settings& s){
     if(s.uiComposition>=0)return s.uiComposition;
     return s.dxgiSignaling||s.uiBrightness>=0?1:-1;
 }
-inline constexpr bool NeedsRestart(const Settings& chosen,const Settings& session){
+inline constexpr int RequestedBuffer(const Settings& s){
+    return s.buffer?s.buffer:PQ(s.mode)?2:3;
+}
+inline constexpr bool SameManagedSurface(const Settings& choice,const Settings& session){
+    return choice.mode>0&&session.mode>0&&PQ(choice.mode)==PQ(session.mode)&&choice.dxgiSignaling&&
+        session.dxgiSignaling&&CompatibleBuffer(choice)&&CompatibleBuffer(session)&&
+        RequestedBuffer(choice)==RequestedBuffer(session);
+}
+inline constexpr bool NeedsRestart(const Settings& chosen,const Settings& session,bool liveAvailable){
+    if(liveAvailable&&SameManagedSurface(chosen,session))return false;
     if(chosen.mode!=session.mode)return true;
     if(chosen.mode<=0)return false;
-    if(chosen.buffer!=session.buffer||chosen.dxgiSignaling!=session.dxgiSignaling||
+    if(RequestedBuffer(chosen)!=RequestedBuffer(session)||chosen.dxgiSignaling!=session.dxgiSignaling||
        UiCompositionRequest(chosen)!=UiCompositionRequest(session))return true;
     if(!PQ(chosen.mode)||!chosen.dxgiSignaling)return false;
     if(chosen.customMetadata!=session.customMetadata)return true;
@@ -46,6 +55,11 @@ struct EngineProfile {
 
     constexpr bool Matches(int mode) const {
         return mode>0&&mode<=4&&enabled==1&&outputDevice==OutputDevice(mode)&&gamut==Gamut(mode);
+    }
+    constexpr int Mode() const{
+        if(outputDevice<3||outputDevice>6)return -1;
+        const int mode=outputDevice-2;
+        return Matches(mode)?mode:-1;
     }
 };
 inline float Bound(float v,float low,float high,float fallback){return std::isfinite(v)?std::clamp(v,low,high):std::clamp(fallback,low,high);}

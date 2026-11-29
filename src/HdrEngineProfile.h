@@ -23,6 +23,26 @@ inline LogFn logger=nullptr;
 inline Settings startup{};
 inline std::atomic_bool supported{false}, attempted{false}, applied{false}, pqReady{false};
 inline volatile char* renderCapability=nullptr;
+inline constexpr uintptr_t UiCompositeVar=0x3A29470, GameThreadId=0x3852AC0;
+
+struct LiveChoice {
+    int mode=-1,composition=-1;
+    bool operator==(const LiveChoice&) const=default;
+};
+inline bool liveVerified=false;
+inline std::atomic_bool liveSurfaceActive{false};
+inline std::atomic<LiveChoice> requestedLive{LiveChoice{}},appliedLive{LiveChoice{}};
+inline LiveChoice lastLiveAttempt{};
+inline bool LiveReady(){
+    return liveSurfaceActive.load(std::memory_order_acquire)&&liveVerified;
+}
+inline bool StageLive(const Settings& choice){
+    if(!LiveReady()||!SameManagedSurface(choice,startup))return false;
+    const LiveChoice request{choice.mode,UiCompositionRequest(choice)};
+    if(requestedLive.load(std::memory_order_relaxed)==request)return false;
+    requestedLive.store(request,std::memory_order_release);
+    return true;
+}
 
 // Match both the D3D11 capability writer and its consumer in post-processing.
 inline volatile char* FindRenderCapability() {
@@ -77,7 +97,8 @@ inline void ApplyOnGameThread(bool startupBoundary=false) {
     if(!supported.load(std::memory_order_acquire) || startup.mode<0 || !CompatibleBuffer(startup) || attempted.load(std::memory_order_relaxed))return;
     const bool waitingForPq=ManagedPq(startup)&&!pqReady.load(std::memory_order_acquire);
     if(waitingForPq&&!startupBoundary)return;
-    const int mode=waitingForPq?0:startup.mode;
+    const int liveMode=requestedLive.load(std::memory_order_acquire).mode;
+    const int mode=waitingForPq?0:liveMode>0?liveMode:startup.mode;
     native_objects::MemoryReader reader;
     Variable output{}, gamut{}, enabled{};
     if(!Resolve(OutputVar,output) || !Resolve(GamutVar,gamut) || !Resolve(EnabledVar,enabled))return;
@@ -96,12 +117,55 @@ inline void ApplyOnGameThread(bool startupBoundary=false) {
         set(reinterpret_cast<void*>(gamut.object),gamutValue,SetByCode);
     }
     const auto after=Read(false);
-    applied.store(after.Matches(startup.mode),std::memory_order_release);
+    applied.store(after.Matches(mode),std::memory_order_release);
     if(logger){
         char line[256]{};
         sprintf_s(line,"HDR %s startup profile=%d written=%d engine enabled=%d output=%d gamut=%d previous=%d/%d waitingForPq=%d",
             build::Version,startup.mode,matchingStartup&&allowed?1:0,after.enabled,after.outputDevice,after.gamut,
             before.outputDevice,before.gamut,waitingForPq);
+        logger(line);
+    }
+}
+
+inline int ReadUiComposition(bool render){
+    if(!liveVerified)return -1;
+    Variable var{};
+    int value=-1;
+    native_objects::MemoryReader reader;
+    if(Resolve(UiCompositeVar,var))reader.Read(var.values,render?4:0,value);
+    return value;
+}
+
+inline void ApplyLiveOnGameThread(){
+    if(!LiveReady())return;
+    const auto wanted=requestedLive.load(std::memory_order_acquire);
+    if(wanted.mode<=0||wanted==appliedLive.load(std::memory_order_relaxed))return;
+    native_objects::MemoryReader reader;
+    DWORD gameThread=0;
+    if(!reader.Read(base,GameThreadId,gameThread)||!gameThread||gameThread!=GetCurrentThreadId())return;
+    if(wanted==lastLiveAttempt)return;
+    const auto engine=Read(false);
+    const int currentMode=engine.Mode();
+    if(currentMode<=0||PQ(currentMode)!=PQ(startup.mode))return;
+    Variable device{},composition{};
+    if(!Resolve(OutputVar,device)||!Resolve(UiCompositeVar,composition))return;
+    const auto set=reinterpret_cast<SetFn>(base+IntSetter);
+    const auto write=[&](const Variable& var,int value){
+        unsigned flags=0;
+        if(!reader.Read(var.object,0x18,flags)||(flags&0x0C)||(flags&0xFF000000)>SetByCode)return;
+        const wchar_t text[]={wchar_t(L'0'+value),0};
+        set(reinterpret_cast<void*>(var.object),text,SetByCode);
+    };
+    if(engine.outputDevice!=OutputDevice(wanted.mode))write(device,OutputDevice(wanted.mode));
+    if(wanted.composition>=0&&ReadUiComposition(false)!=wanted.composition)
+        write(composition,wanted.composition);
+    const LiveChoice actual{Read(false).Mode(),ReadUiComposition(false)};
+    lastLiveAttempt=wanted;
+    appliedLive.store(actual,std::memory_order_release);
+    if(logger){
+        char line[160]{};
+        sprintf_s(line,"HDR live game state: requested=%d/%d applied=%d/%d",
+            wanted.mode,wanted.composition,actual.mode,actual.composition);
         logger(line);
     }
 }
@@ -125,7 +189,19 @@ inline void Initialize(Settings requested,bool exact,LogFn log) {
     constexpr unsigned char setter[]={0x48,0x89,0x6C,0x24,0x10,0x48,0x89,0x74,0x24,0x18,0x57,0x48,0x83,0xEC,0x20};
     if(!base || std::memcmp(reinterpret_cast<void*>(base+IntSetter),setter,sizeof(setter)) ||
         *reinterpret_cast<const uintptr_t*>(base+IntVtable+0x60)!=base+IntSetter)return;
-    if(startup.mode>0&&startup.dxgiSignaling)renderCapability=FindRenderCapability();
+    if(startup.mode>0&&startup.dxgiSignaling){
+        renderCapability=FindRenderCapability();
+        constexpr unsigned char gameThreadWrite[]={0xFF,0x15,0x65,0xE3,0x34,0x02,0x89,0x05,0x4F,0x16,0x60,0x03};
+        constexpr unsigned char gameThreadRead[]={0xFF,0x15,0x7A,0x9F,0x2A,0x01,0x3B,0x05,0x64,0xD2,0x55,0x02};
+        constexpr unsigned char uiObject[]={0x48,0x89,0x05,0x02,0x0A,0x86,0x03};
+        constexpr unsigned char uiValue[]={0x48,0x89,0x05,0xEC,0x09,0x86,0x03};
+        constexpr unsigned char uiConsumer[]={0x83,0x78,0x04,0,0x74,0x0E,0xE8,0xEA,0x27,0xE9,0xFF};
+        liveVerified=renderCapability&&!std::memcmp(reinterpret_cast<void*>(base+0x251465),gameThreadWrite,sizeof(gameThreadWrite))&&
+            !std::memcmp(reinterpret_cast<void*>(base+0x12F5850),gameThreadRead,sizeof(gameThreadRead))&&
+            !std::memcmp(reinterpret_cast<void*>(base+0x1C8A67),uiObject,sizeof(uiObject))&&
+            !std::memcmp(reinterpret_cast<void*>(base+0x1C8A85),uiValue,sizeof(uiValue))&&
+            !std::memcmp(reinterpret_cast<void*>(base+0x146300B),uiConsumer,sizeof(uiConsumer));
+    }
     supported.store(true,std::memory_order_release);
     if(startup.mode<0||!CompatibleBuffer(startup)||ManagedPq(startup))return;
     constexpr unsigned char boot[]={0x48,0x83,0xEC,0x58,0x48,0xC7,0x44,0x24,0x20,0xFE,0xFF,0xFF,0xFF,0x48,0x8D,0x4C,0x24,0x28};

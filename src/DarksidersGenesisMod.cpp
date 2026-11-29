@@ -1448,6 +1448,7 @@ void ServiceLocalGameplay(const dg::local_players::Context& owner,uint32_t gener
     dg::cost_probe::Scope measured(dg::cost_probe::Gameplay);
     if(owner.index==0&&dg::native_tps::OnGameThread()){
         dg::hdr::engine_profile::ApplyOnGameThread();
+        dg::hdr::engine_profile::ApplyLiveOnGameThread();
         dg::render_quality::ApplyOnGameThread();
     }
     dg::presentation::OnLivePlayer(owner);
@@ -2764,7 +2765,12 @@ void FlushOwnedMouseButtons(HWND hwnd){
             target==VK_LBUTTON?WM_LBUTTONUP:WM_RBUTTONUP,0,0);
     }
 }
+UINT g_applyHdrPreferencesMessage=0;
 LRESULT CALLBACK OverlayWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    if(g_applyHdrPreferencesMessage&&msg==g_applyHdrPreferencesMessage&&hwnd==g_hwnd){
+        dg::hdr::engine_profile::ApplyLiveOnGameThread();
+        return 0;
+    }
     bool released=false,twice=false;
     const int physicalButton=PhysicalMouseButton(msg,wParam,released,twice);
     // Release belongs to the DOWN route even if an overlay, wheel, Alt-Tab
@@ -3304,6 +3310,11 @@ dg::overlay::Context BuildOverlayContext() {
     context.applySkipLogos =
         &dg::skip_logos::Apply;
     context.queryHdrStatus = &QueryHdrOutputStatus;
+    if(dg::hdr::ModHdrActive(g_gameSwapChain)){
+        context.hdrLiveControls=dg::hdr::engine_profile::LiveReady();
+        context.hdrActiveMode=dg::hdr::transport.mode;
+        context.hdrActiveComposition=dg::hdr::transport.composition;
+    }
     context.queueGraphicsAdapter =
         &dg::engine_ini::QueueGraphicsAdapter;
     context.log = &Log;
@@ -3951,6 +3962,7 @@ HRESULT __stdcall HookPresent(IDXGISwapChain* swapChain, UINT syncInterval, UINT
             static_cast<unsigned long>(output.result),
             output.hdrDisplay,output.renderBefore,output.renderAfter,output.swapEffect);
     }
+    dg::hdr::ServiceLiveOutput(swapChain,g_config.hdrOutput);
     ProcessCameraInput();
     EnsureOrbitWndProc(swapChain);
     if(g_originalWndProc && g_hwnd)EnsureRelativeMouse(g_hwnd);
@@ -3988,7 +4000,12 @@ HRESULT __stdcall HookPresent(IDXGISwapChain* swapChain, UINT syncInterval, UINT
             g_hdrOverlayColor.Use(g_device,pq);
         }
         ImGui::GetIO().MouseDrawCursor=menuVisible;
-        if(menuVisible){auto context=BuildOverlayContext();dg::overlay::Draw(context);}
+        if(menuVisible){
+            auto context=BuildOverlayContext();
+            dg::overlay::Draw(context);
+            if(dg::hdr::engine_profile::StageLive(g_config.hdrOutput)&&g_hwnd&&g_applyHdrPreferencesMessage)
+                PostMessageW(g_hwnd,g_applyHdrPreferencesMessage,0,0);
+        }
         if(toastVisible){
             const auto status=dg::update::GetStatus();
             if(status.hasLatest&&status.newer&&status.checkedBeta==g_config.updaterBeta)
@@ -4480,6 +4497,8 @@ DWORD WINAPI MainThread(LPVOID) {
         g_targetValidation.reason.c_str()
     );
 
+    if(g_targetValidation.exact&&g_config.hdrOutput.mode>0&&g_config.hdrOutput.dxgiSignaling)
+        g_applyHdrPreferencesMessage=RegisterWindowMessageW(L"DeadneM.DarksidersGenesis.HdrPreferences");
     dg::hdr::game_ui::Configure(g_config.hdrOutput,g_targetValidation.exact);
     dg::hdr::engine_profile::Initialize(g_config.hdrOutput,g_targetValidation.exact,&FeatureLog);
     if(dg::hdr::ManagedPq(g_config.hdrOutput)){

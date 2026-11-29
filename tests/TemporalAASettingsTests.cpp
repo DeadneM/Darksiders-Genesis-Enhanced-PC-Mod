@@ -38,27 +38,34 @@ void Run(){
         "only a negotiated mod HDR10 viewport overrides a fullscreen request");
     auto next=pq;
     next.uiBrightness=2;
-    Check(!hdr::NeedsRestart(next,pq),"brightness level changes are live with an existing Auto blend");
+    Check(!hdr::NeedsRestart(next,pq,false),"brightness level changes are live with an existing Auto blend");
     next.uiBrightness=-1;
-    Check(hdr::NeedsRestart(next,pq),"turning off a custom level changes Auto composition after restart");
-    next.uiComposition=1;
-    Check(!hdr::NeedsRestart(next,pq),"explicit HDR blend keeps the same effective composition");
-    next.uiComposition=0;
-    Check(hdr::NeedsRestart(next,pq),"Standard composition requires restart");
-    next=pq;
-    next.dxgiSignaling=true;
-    next.peakNits=1100;
+    Check(hdr::NeedsRestart(next,pq,false),"non-managed Auto can request a different composition on restart");
     auto active=pq;
     active.dxgiSignaling=true;
-    Check(hdr::NeedsRestart(next,active),"HDR10 metadata is a startup change");
+    next=active;
+    next.mode=2;
+    next.buffer=0;
+    next.peakNits=1100;
+    next.uiComposition=0;
+    Check(hdr::SameManagedSurface(next,active)&&!hdr::NeedsRestart(next,active,true),
+        "curve, composition and metadata are live on the same managed HDR10 buffer");
+    Check(hdr::NeedsRestart(next,active,false),"live changes require a verified active surface");
+    next.mode=3;
+    next.buffer=3;
+    Check(hdr::NeedsRestart(next,active,true),"HDR10 to scRGB needs a new buffer");
+    next=active;
+    next.dxgiSignaling=false;
+    Check(hdr::NeedsRestart(next,active,true),"disabling the mod's signaling needs a new setup");
+    next.mode=0;
+    Check(hdr::NeedsRestart(next,active,true),"SDR uses its own startup path");
     next=active;
     next.uiBrightness=-1;
     next.correctUiColors=false;
-    Check(hdr::UiCompositionRequest(next)==1&&!hdr::NeedsRestart(next,active),
+    Check(hdr::UiCompositionRequest(next)==1&&!hdr::NeedsRestart(next,active,true),
         "Auto managed HDR keeps the compositor when gain or calibration is changed live");
-    next=active={};
-    next.buffer=2;
-    Check(!hdr::NeedsRestart(next,active),"dormant HDR controls do not signal a restart in Native");
+    active={};next=active;next.buffer=2;
+    Check(!hdr::NeedsRestart(next,active,true),"dormant HDR controls do not signal a restart in Native");
     Check(hdr::CompatibleBuffer(pq)&&hdr::CompatibleBuffer({4,-1,3})&&hdr::CompatibleBuffer({2,-1,1})&&
         !hdr::CompatibleBuffer(hdr::Normalize({2,-1,3}))&&!hdr::CompatibleBuffer(hdr::Normalize({4,-1,2})),
         "explicit buffer conflicts are disabled without coercing profile or format");
@@ -68,6 +75,9 @@ void Run(){
     Check(hdr::EngineProfile{1,3,2}.Matches(1)&&hdr::EngineProfile{1,4,2}.Matches(2)&&
         hdr::EngineProfile{1,5,0}.Matches(3)&&hdr::EngineProfile{1,6,0}.Matches(4),
         "each HDR peak requires its own engine tone curve and gamut");
+    Check(hdr::EngineProfile{1,3,2}.Mode()==1&&hdr::EngineProfile{1,4,2}.Mode()==2&&
+        hdr::EngineProfile{1,6,0}.Mode()==4&&hdr::EngineProfile{1,4,0}.Mode()==-1,
+        "render readback identifies the curve only when the output encoding agrees");
     const auto boundedHdr=dg::hdr::Normalize({4,9});Check(boundedHdr.mode==4&&boundedHdr.uiBrightness==4,"HDR UI range remains bounded");
     const auto invalidHdr=dg::hdr::Normalize({99,std::numeric_limits<float>::quiet_NaN()});Check(invalidHdr.mode==-1&&invalidHdr.uiBrightness==-1,"invalid HDR input fails to Native");
     for(size_t i=0;i<dg::render_quality::Specs.size();++i){const auto& spec=dg::render_quality::Specs[i];

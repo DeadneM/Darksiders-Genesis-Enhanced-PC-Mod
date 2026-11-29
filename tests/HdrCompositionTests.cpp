@@ -135,7 +135,7 @@ void Run(){
     for(bool pq:{false,true}){
         auto shader=render.CreatePixelShader(pq);
         const auto white=dg::hdr::UiWhiteNits;
-        const float background=Encode(200,pq);
+        const float background=Encode(60,pq);
         const Pixel scene{background,background,background,1};
         Check(render.Draw(shader.Get(),{0,0,0,0},scene,4)==scene,"clear interface preserves the exact HDR scene pixel");
         const auto first=render.Draw(shader.Get(),{255,255,255,255},scene,1);
@@ -149,11 +149,25 @@ void Run(){
             "calibration maps a primary into the negotiated output primaries");
         const auto partial=render.Draw(shader.Get(),{188,188,188,128},scene,1);
         const double premultiplied=std::pow((188.0/255+.055)/1.055,2.4);
-        const auto expected=Encode(200.0*(1.0-128.0/255)+white*premultiplied,pq);
+        const auto expected=Encode(60.0*(1.0-128.0/255)+white*premultiplied,pq);
         Check(std::abs(partial[0]-expected)<.009f,"sRGB layer sampling and partial coverage blend in linear light");
         const auto zero=render.Draw(shader.Get(),{0,0,0,128},scene,0);
-        Check(std::isfinite(zero[0])&&std::abs(zero[0]-Encode(200.0*(1.0-128.0/255),pq))<.002f,
+        Check(std::isfinite(zero[0])&&std::abs(zero[0]-Encode(60.0*(1.0-128.0/255),pq))<.002f,
             "a zero legacy gain is safe over semi-transparent black");
+
+        const float high=Encode(1600,pq);
+        const Pixel brightScene{high,high,high,1};
+        Check(render.Draw(shader.Get(),{0,0,0,0},brightScene,1)==brightScene,
+            "no menu coverage preserves a bright scene exactly");
+        const auto darkPanel=render.Draw(shader.Get(),{0,0,0,128},brightScene,1);
+        const double knee=white;
+        const double excess=1600.0-knee;
+        const double rolled=knee+excess/(1.0+excess/knee);
+        Check(std::abs(darkPanel[0]-Encode(rolled*(1.0-128.0/255.0),pq))<.004f&&darkPanel[3]==1.f,
+            "HDR highlights under a menu panel roll off while the final composite stays opaque");
+        const auto softEdge=render.Draw(shader.Get(),{0,0,0,5},brightScene,1);
+        Check(std::abs(softEdge[0]-Encode(1600.0*(1.0-5.0/255.0),pq))<.005f,
+            "light coverage at text edges uses the scene without backdrop compression");
     }
 }
 }

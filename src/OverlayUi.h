@@ -59,6 +59,8 @@ struct Context {
     ApplySkipWarningFn applySkipWarning = nullptr;
     QueueGraphicsAdapterFn queueGraphicsAdapter = nullptr;
     hdr::Status (*queryHdrStatus)() = nullptr;
+    bool hdrLiveControls=false;
+    int hdrActiveMode=-1,hdrActiveComposition=-1;
     LogFn log = nullptr;
 };
 

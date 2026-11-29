@@ -1,3 +1,7 @@
+# V1.192 sur debug — contraste et HDR en direct
+
+Base V1.191. Le joueur confirme que le blanc réagit et que les menus du jeu restent délavés. V1.192 atténue les hautes lumières sous les panneaux et applique les courbes, la composition et les métadonnées sur la sortie HDR compatible. [Périmètre et essai](V1_192_HDR_MENU_CONTRAST_LIVE_CONTROLS_REVIEW.md).
+
 # V1.191 sur debug — interface HDR du jeu
 
 **Construite et contrôlée.** 87 tests passent sur Windows x64, dont les deux sorties de la composition HDR en D3D11 logiciel. [Livraison et statut](V1_191_DELIVERY_RECEIPT.md).

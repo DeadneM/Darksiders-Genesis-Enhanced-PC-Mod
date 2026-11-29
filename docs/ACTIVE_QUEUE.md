@@ -1,3 +1,7 @@
+# V1.192 — contraste des menus et réglages HDR
+
+Comparer la pause et les cœurs de monstres sur une scène claire. Vérifier l'application de la courbe 1000/2000 et de la composition sur le profil actif sans relance. [Critères](V1_192_HDR_MENU_CONTRAST_LIVE_CONTROLS_REVIEW.md).
+
 # V1.191 — contrôle en jeu du HUD HDR
 
 Comparer la même page du jeu avec la composition corrigée activée et désactivée. Vérifier le blanc à 80 et 160 nits dans le même profil et l'indication du shader dans Diagnostics. [Critères](V1_191_HDR_GAME_UI_COMPOSITION_REVIEW.md).
