@@ -150,7 +150,12 @@ void Run(){
         const auto partial=render.Draw(shader.Get(),{188,188,188,128},scene,1);
         const double premultiplied=std::pow((188.0/255+.055)/1.055,2.4);
         const auto expected=Encode(60.0*(1.0-128.0/255)+white*premultiplied,pq);
-        Check(std::abs(partial[0]-expected)<.009f,"sRGB layer sampling and partial coverage blend in linear light");
+        Check(std::abs(partial[0]-expected)<.009f,"partially covered white retains its original brightness and coverage");
+        const Pixel black{Encode(0,pq),Encode(0,pq),Encode(0,pq),1};
+        const auto panelGray=render.Draw(shader.Get(),{88,88,88,255},black,1);
+        const double gray=std::pow((88.0/255+.055)/1.055,2.4);
+        Check(std::abs(panelGray[0]-Encode(white*gray*std::sqrt(gray),pq))<.002f,
+            "dim panel colors regain contrast even in an opaque UI layer");
         const auto zero=render.Draw(shader.Get(),{0,0,0,128},scene,0);
         Check(std::isfinite(zero[0])&&std::abs(zero[0]-Encode(60.0*(1.0-128.0/255),pq))<.002f,
             "a zero legacy gain is safe over semi-transparent black");

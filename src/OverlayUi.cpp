@@ -234,7 +234,7 @@ void DrawHdr(Context& c){
                     changed|=ImGui::Checkbox("Correct game menu and HUD colors",&output.correctUiColors);
                     if(output.correctUiColors&&!status.calibratedGameUi)
                         ImGui::TextDisabled("Waiting for the game's HDR compositor.");
-                    HelpText("Reduces bright scenery behind translucent menu panels.");
+                    HelpText("Restores contrast in dark menu tones and softens bright scenery behind panels.");
                 }
                 const bool calibrated=output.dxgiSignaling&&output.correctUiColors;
                 bool custom=output.uiBrightness>=0;

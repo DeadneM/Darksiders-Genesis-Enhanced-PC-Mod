@@ -7076,3 +7076,7 @@ Compilation Windows x64 et ZIP contrôlés, 87 tests passés. Le test D3D11 logi
 V1.191 lie le shader corrigé et répond au réglage de blanc en jeu. L'essai logiciel V1.192 couvre les hautes lumières derrière les panneaux, les bords peu couverts et le fond sans interface. Les courbes dans une même famille et la composition sont mises à jour par les setters natifs sur le fil principal. Le rendu confirme les valeurs effectives. [Analyse et critères](V1_192_HDR_MENU_CONTRAST_LIVE_CONTROLS_REVIEW.md).
 
 Compilation et ZIP contrôlés, 87 tests passés. Application en jeu et confort des menus de pause et des cœurs à vérifier. [Reçu du ZIP](V1_192_DELIVERY_RECEIPT.md).
+
+# V1.193 — contraste des tons de l’interface HDR
+
+[Mesures, courbe et critères](V1_193_HDR_UI_TONAL_CONTRAST_REVIEW.md).

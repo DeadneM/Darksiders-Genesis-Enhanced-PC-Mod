@@ -1,3 +1,7 @@
+# V1.193 — contraste des menus HDR
+
+**Expérimentale.** [Comparaison, correctif et essai](docs/V1_193_HDR_UI_TONAL_CONTRAST_REVIEW.md).
+
 # V1.192 sur debug — menus HDR et réglages en direct
 
 **Construite et contrôlée.** 87 tests passent sur Windows x64. [ZIP V1.192](https://raw.githubusercontent.com/DeadneM/Darksiders-Genesis-Enhanced-PC-Mod/8f90a73197e6bf6a16bcc35f61a5aa2350f69c8d/downloads/DarksidersGenesis_V1.192_HDR_MENU_CONTRAST_LIVE_CONTROLS_TEST.zip) · [Livraison et statut](docs/V1_192_DELIVERY_RECEIPT.md).

@@ -1,3 +1,7 @@
+# V1.193 — contraste des menus HDR
+
+**Expérimentale.** [Comparaison, correctif et essai](V1_193_HDR_UI_TONAL_CONTRAST_REVIEW.md).
+
 # V1.192 sur debug — contraste et HDR en direct
 
 **Construite et contrôlée.** 87 tests passent sur Windows x64, dont la composition D3D11 logicielle dans les deux formats HDR. [Livraison et statut](V1_192_DELIVERY_RECEIPT.md).

@@ -28,19 +28,27 @@ float3 MenuBackdrop(float3 nits,float coverage,float white){
     return nits*lerp(1.0,scale,smoothstep(0.05,0.50,coverage));
 }
 
+float3 RestoreUiContrast(float3 premultiplied,float coverage){
+    // Normalize for coverage so antialiased white text keeps its original alpha.
+    // Scale all channels together to retain hue and saturation.
+    const float peak=max(premultiplied.r,max(premultiplied.g,premultiplied.b));
+    return premultiplied*sqrt(saturate(peak/max(coverage,0.00001)));
+}
+
 float4 main(float2 uv : TEXCOORD0) : SV_Target {
     const float4 scene=hdrScene.Sample(sceneSampler,uv);
     const float4 ui=uiLayer.Sample(uiSampler,uv);
     if(ui.a<=0.0) return scene;
     const float coverage=saturate(ui.a);
     const float sceneWeight=1.0-coverage;
+    const float3 foreground=RestoreUiContrast(ui.rgb,coverage);
     const float white=clamp(UI_WHITE_NITS*uiLevel,1.0,4.0*UI_WHITE_NITS);
 #if HDR10
     const float3 backdrop=MenuBackdrop(DecodePq(scene.rgb),coverage,white);
-    const float3 color=EncodePq(backdrop*sceneWeight+ToBt2020(ui.rgb)*white);
+    const float3 color=EncodePq(backdrop*sceneWeight+ToBt2020(foreground)*white);
 #else
     const float3 backdrop=MenuBackdrop(scene.rgb*80.0,coverage,white);
-    const float3 color=(backdrop*sceneWeight+ui.rgb*white)/80.0;
+    const float3 color=(backdrop*sceneWeight+foreground*white)/80.0;
 #endif
     return float4(color,1.0);
 }

@@ -1,3 +1,7 @@
+# V1.193 — contraste des menus HDR
+
+**Expérimentale.** [Comparaison, correctif et essai](V1_193_HDR_UI_TONAL_CONTRAST_REVIEW.md).
+
 # V1.192 — contraste des menus et réglages HDR
 
 Comparer la pause et les cœurs de monstres sur une scène claire. Vérifier l'application de la courbe 1000/2000 et de la composition sur le profil actif sans relance. [Critères](V1_192_HDR_MENU_CONTRAST_LIVE_CONTROLS_REVIEW.md).

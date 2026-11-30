@@ -1,7 +1,7 @@
 #pragma once
 namespace dg::build {
-inline constexpr int Major=1,Minor=192;
-inline constexpr char Version[]="V1.192";
-inline constexpr char Id[]="1.192-hdr-menu-contrast-live-controls-test";
-inline constexpr char Archive[]="DarksidersGenesis_V1.192_HDR_MENU_CONTRAST_LIVE_CONTROLS_TEST.zip";
+inline constexpr int Major=1,Minor=193;
+inline constexpr char Version[]="V1.193";
+inline constexpr char Id[]="1.193-hdr-ui-tonal-contrast-test";
+inline constexpr char Archive[]="DarksidersGenesis_V1.193_HDR_UI_TONAL_CONTRAST_TEST.zip";
 }
