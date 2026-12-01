@@ -7080,3 +7080,7 @@ Compilation et ZIP contrôlés, 87 tests passés. Application en jeu et confort 
 # V1.193 — contraste des tons de l’interface HDR
 
 [Mesures, courbe et critères](V1_193_HDR_UI_TONAL_CONTRAST_REVIEW.md).
+
+# V1.194
+
+[Diagnostic HDR sans RenderDoc](V1_194_HDR_UI_LAYER_PREVIEW.md).

@@ -15,6 +15,8 @@ inline bool pqProfile=false;
 inline std::atomic_bool configured{false},transportActive{false},used{false};
 inline std::atomic<ID3D11PixelShader*> nativeShader{nullptr};
 inline ID3D11PixelShader* correctedShader=nullptr;
+inline ID3D11PixelShader* previewShader=nullptr;
+inline std::atomic_bool previewEnabled{false};
 inline SRWLOCK createLock=SRWLOCK_INIT;
 
 inline void Configure(const Settings& s,bool exact){
@@ -36,6 +38,10 @@ inline void Observe(ID3D11Device* device,const void* code,size_t length,
         HRESULT hr=Compile(pqProfile,&bytecode);
         if(SUCCEEDED(hr))hr=create(device,bytecode->GetBufferPointer(),bytecode->GetBufferSize(),nullptr,&correctedShader);
         if(SUCCEEDED(hr)&&correctedShader){
+            Microsoft::WRL::ComPtr<ID3DBlob> previewBytecode;
+            if(SUCCEEDED(Compile(pqProfile,&previewBytecode,true)))
+                create(device,previewBytecode->GetBufferPointer(),previewBytecode->GetBufferSize(),nullptr,&previewShader);
+            if(log)log("HDR UI layer preview available=%d",previewShader?1:0);
             shader->AddRef();
             nativeShader.store(shader,std::memory_order_release);
             if(log)log("HDR game UI: matched native Slate compositor and prepared calibrated shader");
@@ -50,7 +56,7 @@ inline bool BindCorrected(ID3D11DeviceContext* context,ID3D11PixelShader* shader
     AcquireSRWLockShared(&createLock);
     const bool ready=correctedShader&&configured.load(std::memory_order_relaxed);
     if(ready){
-        set(context,correctedShader,nullptr,0);
+        set(context,previewEnabled.load(std::memory_order_relaxed)&&previewShader?previewShader:correctedShader,nullptr,0);
         if(!used.load(std::memory_order_relaxed))used.store(true,std::memory_order_relaxed);
     }
     ReleaseSRWLockShared(&createLock);
@@ -65,6 +71,8 @@ inline void Shutdown(LogFn log){
         correctedShader?1:0,used.load(std::memory_order_relaxed)?1:0);
     if(auto* shader=nativeShader.exchange(nullptr))shader->Release();
     if(correctedShader){correctedShader->Release();correctedShader=nullptr;}
+    if(previewShader){previewShader->Release();previewShader=nullptr;}
+    previewEnabled.store(false,std::memory_order_relaxed);
     ReleaseSRWLockExclusive(&createLock);
 }
 }

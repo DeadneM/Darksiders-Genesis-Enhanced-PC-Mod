@@ -1,3 +1,7 @@
+# V1.194 — aperçu de la couche 2D HDR
+
+**Diagnostic expérimental.** [Procédure et critères](V1_194_HDR_UI_LAYER_PREVIEW.md).
+
 # V1.193 — contraste des menus HDR
 
 **Expérimentale.** [Comparaison, correctif et essai](V1_193_HDR_UI_TONAL_CONTRAST_REVIEW.md).
