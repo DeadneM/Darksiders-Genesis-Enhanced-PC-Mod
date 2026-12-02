@@ -1,3 +1,7 @@
+# V1.196 — conversion de la couche 2D HDR
+
+**Expérimentale.** [Procédure et critères](docs/V1_196_HDR_UI_SRGB_DECODE.md).
+
 # V1.195 — format de la couche 2D HDR
 
 **Diagnostic expérimental.** [Procédure et critères](docs/V1_195_HDR_UI_INPUT_FORMAT.md).

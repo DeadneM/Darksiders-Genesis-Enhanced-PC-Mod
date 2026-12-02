@@ -15,6 +15,8 @@ inline bool pqProfile=false;
 inline std::atomic_bool configured{false},transportActive{false},used{false};
 inline std::atomic<ID3D11PixelShader*> nativeShader{nullptr};
 inline ID3D11PixelShader* correctedShader=nullptr;
+inline ID3D11PixelShader* decodedShader=nullptr;
+inline std::atomic_bool decodeAvailable{false},decodeEnabled{false};
 inline std::atomic_bool inputsLogged{false};
 inline thread_local ID3D11DeviceContext* inputContext=nullptr;
 inline SRWLOCK createLock=SRWLOCK_INIT;
@@ -38,6 +40,10 @@ inline void Observe(ID3D11Device* device,const void* code,size_t length,
         HRESULT hr=Compile(pqProfile,&bytecode);
         if(SUCCEEDED(hr))hr=create(device,bytecode->GetBufferPointer(),bytecode->GetBufferSize(),nullptr,&correctedShader);
         if(SUCCEEDED(hr)&&correctedShader){
+            Microsoft::WRL::ComPtr<ID3DBlob> decodedBytecode;
+            if(SUCCEEDED(Compile(pqProfile,&decodedBytecode,true)))
+                create(device,decodedBytecode->GetBufferPointer(),decodedBytecode->GetBufferSize(),nullptr,&decodedShader);
+            decodeAvailable.store(decodedShader!=nullptr,std::memory_order_release);
             shader->AddRef();
             nativeShader.store(shader,std::memory_order_release);
             if(log)log("HDR game UI: matched native Slate compositor and prepared calibrated shader");
@@ -56,7 +62,7 @@ inline bool BindCorrected(ID3D11DeviceContext* context,ID3D11PixelShader* shader
     AcquireSRWLockShared(&createLock);
     const bool ready=correctedShader&&configured.load(std::memory_order_relaxed);
     if(ready){
-        set(context,correctedShader,nullptr,0);
+        set(context,decodedShader&&decodeEnabled.load(std::memory_order_relaxed)?decodedShader:correctedShader,nullptr,0);
         if(!used.load(std::memory_order_relaxed))used.store(true,std::memory_order_relaxed);
     }
     ReleaseSRWLockShared(&createLock);
@@ -69,7 +75,7 @@ inline void InspectInputs(ID3D11DeviceContext* context,LogFn log){
     Microsoft::WRL::ComPtr<ID3D11PixelShader> bound;
     context->PSGetShader(bound.GetAddressOf(),nullptr,nullptr);
     AcquireSRWLockShared(&createLock);
-    const bool isComposite=bound&&(bound.Get()==correctedShader||bound.Get()==nativeShader.load(std::memory_order_relaxed));
+    const bool isComposite=bound&&(bound.Get()==correctedShader||bound.Get()==decodedShader||bound.Get()==nativeShader.load(std::memory_order_relaxed));
     ReleaseSRWLockShared(&createLock);
     if(!isComposite){inputContext=nullptr;return;}
 
@@ -96,6 +102,9 @@ inline void Shutdown(LogFn log){
         correctedShader?1:0,used.load(std::memory_order_relaxed)?1:0);
     if(auto* shader=nativeShader.exchange(nullptr))shader->Release();
     if(correctedShader){correctedShader->Release();correctedShader=nullptr;}
+    if(decodedShader){decodedShader->Release();decodedShader=nullptr;}
+    decodeAvailable.store(false,std::memory_order_relaxed);
+    decodeEnabled.store(false,std::memory_order_relaxed);
     inputContext=nullptr;
     ReleaseSRWLockExclusive(&createLock);
 }

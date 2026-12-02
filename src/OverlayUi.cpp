@@ -29,6 +29,7 @@
 #include "UpdateFeature.h"
 #include "UpdateNoticeUi.h"
 #include "BuildInfo.h"
+#include "HdrGameUiFeature.h"
 #include "HealthFeature.h"
 #include "GlideFeature.h"
 #include "GrappleRangeFeature.h"
@@ -235,6 +236,11 @@ void DrawHdr(Context& c){
                     if(output.correctUiColors&&!status.calibratedGameUi)
                         ImGui::TextDisabled("Waiting for the game's HDR compositor.");
                     HelpText("Calibrates the game interface reference white in HDR.");
+                    if(output.correctUiColors&&hdr::game_ui::decodeAvailable.load(std::memory_order_acquire)){
+                        bool decode=hdr::game_ui::decodeEnabled.load(std::memory_order_relaxed);
+                        if(ImGui::Checkbox("Decode game UI as sRGB (experimental)",&decode))
+                            hdr::game_ui::decodeEnabled.store(decode,std::memory_order_relaxed);
+                    }
                 }
                 const bool calibrated=output.dxgiSignaling&&output.correctUiColors;
                 bool custom=output.uiBrightness>=0;

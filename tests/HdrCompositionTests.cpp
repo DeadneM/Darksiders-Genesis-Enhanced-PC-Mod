@@ -79,9 +79,9 @@ Pixel main(uint index:SV_VertexID) {
         context->RSSetState(state.Get());
     }
 
-    ComPtr<ID3D11PixelShader> CreatePixelShader(bool pq){
+    ComPtr<ID3D11PixelShader> CreatePixelShader(bool pq,bool decodeUi=false){
         ComPtr<ID3DBlob> code;
-        Check(SUCCEEDED(dg::hdr::game_ui::Compile(pq,&code)),"compile game interface pixel shader");
+        Check(SUCCEEDED(dg::hdr::game_ui::Compile(pq,&code,decodeUi)),"compile game interface pixel shader");
         ComPtr<ID3D11PixelShader> shader;
         Check(SUCCEEDED(device->CreatePixelShader(code->GetBufferPointer(),code->GetBufferSize(),nullptr,&shader)),
             "create game interface pixel shader");
@@ -89,7 +89,9 @@ Pixel main(uint index:SV_VertexID) {
     }
 
     Pixel Draw(ID3D11PixelShader* shader,const std::array<unsigned char,4>& ui,const Pixel& scene,float level){
-        const auto layer=MakeTexture(DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,D3D11_BIND_SHADER_RESOURCE,ui.data(),4);
+        // The game exposes Slate's UI target through a BGRA8 UNORM view.
+        const std::array<unsigned char,4> bgra{ui[2],ui[1],ui[0],ui[3]};
+        const auto layer=MakeTexture(DXGI_FORMAT_B8G8R8A8_UNORM,D3D11_BIND_SHADER_RESOURCE,bgra.data(),4);
         const auto source=MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT,D3D11_BIND_SHADER_RESOURCE,scene.data(),16);
         ComPtr<ID3D11ShaderResourceView> uiView,sceneView;
         Check(SUCCEEDED(device->CreateShaderResourceView(layer.Get(),nullptr,&uiView))&&
@@ -138,6 +140,14 @@ void Run(){
         const float background=Encode(200,pq);
         const Pixel scene{background,background,background,1};
         Check(render.Draw(shader.Get(),{0,0,0,0},scene,4)==scene,"clear interface preserves the exact HDR scene pixel");
+        auto decode=render.CreatePixelShader(pq,true);
+        Check(render.Draw(decode.Get(),{0,0,0,0},scene,1)==scene,"sRGB decoding leaves uncovered scene pixels exact");
+        const auto gray=render.Draw(decode.Get(),{128,128,128,255},scene,1);
+        const double linearGray=std::pow((128.0/255+.055)/1.055,2.4);
+        Check(std::abs(gray[0]-Encode(white*linearGray,pq))<.002f,"sRGB gray is decoded exactly once");
+        const auto whiteEdge=render.Draw(decode.Get(),{128,128,128,128},scene,1);
+        Check(std::abs(whiteEdge[0]-Encode((200.0*127+white*128)/255,pq))<.002f,
+            "sRGB decoding preserves the coverage and color of a white edge");
         const auto first=render.Draw(shader.Get(),{255,255,255,255},scene,1);
         const auto second=render.Draw(shader.Get(),{255,255,255,255},scene,2);
         Check(std::abs(first[0]-Encode(white,pq))<.002f&&std::abs(second[0]-Encode(2*white,pq))<.002f,
@@ -147,10 +157,10 @@ void Run(){
             std::abs(red[1]-Encode(white*(pq?.069097:0),pq))<.002f&&
             std::abs(red[2]-Encode(white*(pq?.016391:0),pq))<.002f,
             "calibration maps a primary into the negotiated output primaries");
-        const auto partial=render.Draw(shader.Get(),{188,188,188,128},scene,1);
-        const double premultiplied=std::pow((188.0/255+.055)/1.055,2.4);
+        const auto partial=render.Draw(shader.Get(),{128,128,128,128},scene,1);
+        const double premultiplied=128.0/255.0;
         const auto expected=Encode(200.0*(1.0-128.0/255)+white*premultiplied,pq);
-        Check(std::abs(partial[0]-expected)<.009f,"sRGB layer sampling and partial coverage blend in linear light");
+        Check(std::abs(partial[0]-expected)<.009f,"premultiplied linear UI from a UNORM view blends with partial coverage");
         const auto zero=render.Draw(shader.Get(),{0,0,0,128},scene,0);
         Check(std::isfinite(zero[0])&&std::abs(zero[0]-Encode(200.0*(1.0-128.0/255),pq))<.002f,
             "a zero legacy gain is safe over semi-transparent black");
