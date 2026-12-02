@@ -131,9 +131,11 @@ bool Skip(ID3D11DeviceContext* ctx) {
 }
 
 void STDMETHODCALLTYPE HookDraw(ID3D11DeviceContext* ctx, UINT vertices, UINT first) {
+    dg::hdr::game_ui::InspectInputs(ctx,g_logger);
     if (!Skip(ctx) && g_originalDraw) g_originalDraw(ctx, vertices, first);
 }
 void STDMETHODCALLTYPE HookDrawIndexed(ID3D11DeviceContext* ctx, UINT count, UINT first, INT base) {
+    dg::hdr::game_ui::InspectInputs(ctx,g_logger);
     if (!Skip(ctx) && g_originalDrawIndexed) g_originalDrawIndexed(ctx, count, first, base);
 }
 void STDMETHODCALLTYPE HookDrawInstanced(

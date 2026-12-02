@@ -7084,3 +7084,9 @@ Compilation et ZIP contrôlés, 87 tests passés. Application en jeu et confort 
 # V1.194
 
 [Diagnostic HDR sans RenderDoc](V1_194_HDR_UI_LAYER_PREVIEW.md).
+
+# Direction HDR après V1.194
+
+Référence UE4 : [The Coalition sur Gears 5](https://www.unrealengine.com/developer-interviews/the-coalition-dives-deep-into-the-tech-of-gears-5), calibration en direct avec affichage de la courbe, contraste et pic, contrôlés sur plusieurs scènes. La conversion 3D de Gears 5 est propre au studio. Pour la 2D, la [présentation UE4 de 2017, diapositive 11](https://gpuopen.com/download/Capsaicin-Cream-GDC2017-ArneSchober.pdf#page=11) documente une cible d’interface séparée et une adaptation de la scène sous les pixels couverts.
+
+Chez nous, l’aperçu retire la scène et le voile subsiste. Avant toute nouvelle courbe, vérifier le format effectif de la vue de texture Slate (UNORM ou sRGB), la convention d’alpha et les couleurs produites avant mélange. Cible : reproduire le contraste SDR des panneaux sans modifier la 3D. Le puits devient une scène de régression indépendante pour les couleurs et les hautes lumières. Retirer l’aperçu après diagnostic. Les réglages de calibration doivent modifier le rendu en direct lorsqu’ils sont proposés comme tels.

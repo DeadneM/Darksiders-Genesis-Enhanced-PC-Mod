@@ -15,8 +15,8 @@ inline bool pqProfile=false;
 inline std::atomic_bool configured{false},transportActive{false},used{false};
 inline std::atomic<ID3D11PixelShader*> nativeShader{nullptr};
 inline ID3D11PixelShader* correctedShader=nullptr;
-inline ID3D11PixelShader* previewShader=nullptr;
-inline std::atomic_bool previewEnabled{false};
+inline std::atomic_bool inputsLogged{false};
+inline thread_local ID3D11DeviceContext* inputContext=nullptr;
 inline SRWLOCK createLock=SRWLOCK_INIT;
 
 inline void Configure(const Settings& s,bool exact){
@@ -38,10 +38,6 @@ inline void Observe(ID3D11Device* device,const void* code,size_t length,
         HRESULT hr=Compile(pqProfile,&bytecode);
         if(SUCCEEDED(hr))hr=create(device,bytecode->GetBufferPointer(),bytecode->GetBufferSize(),nullptr,&correctedShader);
         if(SUCCEEDED(hr)&&correctedShader){
-            Microsoft::WRL::ComPtr<ID3DBlob> previewBytecode;
-            if(SUCCEEDED(Compile(pqProfile,&previewBytecode,true)))
-                create(device,previewBytecode->GetBufferPointer(),previewBytecode->GetBufferSize(),nullptr,&previewShader);
-            if(log)log("HDR UI layer preview available=%d",previewShader?1:0);
             shader->AddRef();
             nativeShader.store(shader,std::memory_order_release);
             if(log)log("HDR game UI: matched native Slate compositor and prepared calibrated shader");
@@ -51,16 +47,45 @@ inline void Observe(ID3D11Device* device,const void* code,size_t length,
 }
 
 inline bool BindCorrected(ID3D11DeviceContext* context,ID3D11PixelShader* shader,UINT classCount,SetFn set){
+    if(!inputsLogged.load(std::memory_order_relaxed)){
+        const auto* native=nativeShader.load(std::memory_order_acquire);
+        inputContext=shader&&shader==native&&classCount==0?context:nullptr;
+    }
     if(classCount||!shader||!transportActive.load(std::memory_order_relaxed)||
        shader!=nativeShader.load(std::memory_order_acquire)||!runtime::Get().hdrCorrectUiColors.load(std::memory_order_relaxed))return false;
     AcquireSRWLockShared(&createLock);
     const bool ready=correctedShader&&configured.load(std::memory_order_relaxed);
     if(ready){
-        set(context,previewEnabled.load(std::memory_order_relaxed)&&previewShader?previewShader:correctedShader,nullptr,0);
+        set(context,correctedShader,nullptr,0);
         if(!used.load(std::memory_order_relaxed))used.store(true,std::memory_order_relaxed);
     }
     ReleaseSRWLockShared(&createLock);
     return ready;
+}
+
+inline void InspectInputs(ID3D11DeviceContext* context,LogFn log){
+    if(!context||context!=inputContext||!log||inputsLogged.load(std::memory_order_relaxed))return;
+    if(context->GetType()!=D3D11_DEVICE_CONTEXT_IMMEDIATE)return;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> bound;
+    context->PSGetShader(bound.GetAddressOf(),nullptr,nullptr);
+    AcquireSRWLockShared(&createLock);
+    const bool isComposite=bound&&(bound.Get()==correctedShader||bound.Get()==nativeShader.load(std::memory_order_relaxed));
+    ReleaseSRWLockShared(&createLock);
+    if(!isComposite){inputContext=nullptr;return;}
+
+    ID3D11ShaderResourceView* views[2]{};
+    context->PSGetShaderResources(0,2,views);
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> ui,scene;
+    ui.Attach(views[0]);
+    scene.Attach(views[1]);
+    if(!ui||!scene)return;
+    D3D11_SHADER_RESOURCE_VIEW_DESC uiDesc{},sceneDesc{};
+    ui->GetDesc(&uiDesc);
+    scene->GetDesc(&sceneDesc);
+    if(!inputsLogged.exchange(true,std::memory_order_relaxed))
+        log("HDR Slate inputs: UI view format=%u, scene view format=%u",
+            static_cast<unsigned>(uiDesc.Format),static_cast<unsigned>(sceneDesc.Format));
+    inputContext=nullptr;
 }
 
 inline void Shutdown(LogFn log){
@@ -71,8 +96,7 @@ inline void Shutdown(LogFn log){
         correctedShader?1:0,used.load(std::memory_order_relaxed)?1:0);
     if(auto* shader=nativeShader.exchange(nullptr))shader->Release();
     if(correctedShader){correctedShader->Release();correctedShader=nullptr;}
-    if(previewShader){previewShader->Release();previewShader=nullptr;}
-    previewEnabled.store(false,std::memory_order_relaxed);
+    inputContext=nullptr;
     ReleaseSRWLockExclusive(&createLock);
 }
 }

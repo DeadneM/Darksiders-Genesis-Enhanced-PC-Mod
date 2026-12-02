@@ -79,9 +79,9 @@ Pixel main(uint index:SV_VertexID) {
         context->RSSetState(state.Get());
     }
 
-    ComPtr<ID3D11PixelShader> CreatePixelShader(bool pq,bool preview=false){
+    ComPtr<ID3D11PixelShader> CreatePixelShader(bool pq){
         ComPtr<ID3DBlob> code;
-        Check(SUCCEEDED(dg::hdr::game_ui::Compile(pq,&code,preview)),"compile game interface pixel shader");
+        Check(SUCCEEDED(dg::hdr::game_ui::Compile(pq,&code)),"compile game interface pixel shader");
         ComPtr<ID3D11PixelShader> shader;
         Check(SUCCEEDED(device->CreatePixelShader(code->GetBufferPointer(),code->GetBufferSize(),nullptr,&shader)),
             "create game interface pixel shader");
@@ -134,16 +134,10 @@ void Run(){
     RenderFixture render;
     for(bool pq:{false,true}){
         auto shader=render.CreatePixelShader(pq);
-        auto preview=render.CreatePixelShader(pq,true);
         const auto white=dg::hdr::UiWhiteNits;
         const float background=Encode(200,pq);
         const Pixel scene{background,background,background,1};
         Check(render.Draw(shader.Get(),{0,0,0,0},scene,4)==scene,"clear interface preserves the exact HDR scene pixel");
-        const Pixel black{Encode(0,pq),Encode(0,pq),Encode(0,pq),1};
-        const auto empty=render.Draw(preview.Get(),{0,0,0,0},scene,1);
-        Check(std::abs(empty[0]-black[0])<.002f,"preview removes the scene under a transparent interface");
-        const auto previewWhite=render.Draw(preview.Get(),{255,255,255,255},scene,1);
-        Check(std::abs(previewWhite[0]-Encode(white,pq))<.002f,"preview preserves the game UI reference white");
         const auto first=render.Draw(shader.Get(),{255,255,255,255},scene,1);
         const auto second=render.Draw(shader.Get(),{255,255,255,255},scene,2);
         Check(std::abs(first[0]-Encode(white,pq))<.002f&&std::abs(second[0]-Encode(2*white,pq))<.002f,
