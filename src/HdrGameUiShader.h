@@ -24,7 +24,7 @@ float4 main(float2 uv : TEXCOORD0) : SV_Target {
     const float3 straight=saturate(ui.rgb/coverage);
     uiLinear=coverage*lerp(straight/12.92,pow((straight+0.055)/1.055,2.4),step(0.04045,straight));
 #endif
-    const float white=clamp(UI_WHITE_NITS*uiLevel,1.0,4.0*UI_WHITE_NITS);
+    const float white=clamp(UI_WHITE_NITS*uiLevel,1.0,UI_MAX_WHITE_NITS);
 #if HDR10
     const float3 color=EncodePq(DecodePq(scene.rgb)*sceneWeight+ToBt2020(uiLinear)*white);
 #else

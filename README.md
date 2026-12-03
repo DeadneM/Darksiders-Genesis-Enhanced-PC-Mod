@@ -1,3 +1,7 @@
+# V1.197 — interface et exposition HDR
+
+**Expérimentale.** [Procédure et critères](docs/V1_197_HDR_UI_WHITE_LIVE_SCENE.md).
+
 # V1.196 — conversion de la couche 2D HDR
 
 **Expérimentale.** [Procédure et critères](docs/V1_196_HDR_UI_SRGB_DECODE.md).

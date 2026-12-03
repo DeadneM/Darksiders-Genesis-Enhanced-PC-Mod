@@ -29,7 +29,6 @@
 #include "UpdateFeature.h"
 #include "UpdateNoticeUi.h"
 #include "BuildInfo.h"
-#include "HdrGameUiFeature.h"
 #include "HealthFeature.h"
 #include "GlideFeature.h"
 #include "GrappleRangeFeature.h"
@@ -217,60 +216,44 @@ void DrawHdr(Context& c){
     else if(live&&output.mode!=c.hdrActiveMode)ImGui::TextDisabled("Applying the requested HDR curve...");
 
     if(output.mode>0){
+        if(layout::Group("Scene")){
+            ImGui::Indent();
+            constexpr auto exposure=postprocess::ExposureBiasIndex;
+            auto& bias=config.postProcess[exposure];
+            ImGui::BeginDisabled(!postprocess::Ready(exposure));
+            bool custom=bias>=0;
+            if(ImGui::Checkbox("Override scene exposure",&custom)){
+                bias=custom?0.f:-1.f;
+                config.Save();
+            }
+            if(custom&&NumberRow("Scene exposure (EV)","HDRExposure",&bias,
+                0,postprocess::Specs[exposure].maximum,0,"%.2f EV","%.3f"))config.Save();
+            ImGui::EndDisabled();
+            HelpText("Scene exposure applies live through the game's camera post-processing. It also applies in SDR.");
+            ImGui::Unindent();
+        }
         if(layout::Group("Interface")){
             if(ImGui::IsItemToggledOpen()&&c.queryHdrStatus)status=c.queryHdrStatus();
             ImGui::Indent();
-            constexpr const char* compositions[]={"Auto","Standard","HDR blend"};
-            int selection=output.uiComposition+1;
-            if(Choice("Game interface composition",&selection,compositions,IM_ARRAYSIZE(compositions))){
-                output.uiComposition=selection-1;
+            if(!status.calibratedGameUi)
+                ImGui::TextDisabled("Waiting for the game's HDR compositor.");
+            float white=hdr::Normalize(output).uiBrightness*hdr::UiWhiteNits;
+            if(NumberRow("Game UI reference white","HDRUIWhite",&white,1,hdr::MaxUiWhiteNits,
+                hdr::DefaultUiWhiteNits,"%.0f nits","%.0f")){
+                output.uiBrightness=white/hdr::UiWhiteNits;
                 changed=true;
             }
-            HelpText(live?"Composition changes apply live. Auto enables the game's HDR blend.":
-                "Auto enables HDR blending for the mod's HDR output.");
-            if(live&&c.hdrActiveComposition>=0)
-                ImGui::TextDisabled("Active composition: %s",c.hdrActiveComposition?"HDR blend":"Standard");
-            if(output.uiComposition!=0){
-                if(output.dxgiSignaling){
-                    changed|=ImGui::Checkbox("Correct game menu and HUD colors",&output.correctUiColors);
-                    if(output.correctUiColors&&!status.calibratedGameUi)
-                        ImGui::TextDisabled("Waiting for the game's HDR compositor.");
-                    HelpText("Calibrates the game interface reference white in HDR.");
-                    if(output.correctUiColors&&hdr::game_ui::decodeAvailable.load(std::memory_order_acquire)){
-                        bool decode=hdr::game_ui::decodeEnabled.load(std::memory_order_relaxed);
-                        if(ImGui::Checkbox("Decode game UI as sRGB (experimental)",&decode))
-                            hdr::game_ui::decodeEnabled.store(decode,std::memory_order_relaxed);
-                    }
-                }
-                const bool calibrated=output.dxgiSignaling&&output.correctUiColors;
-                bool custom=output.uiBrightness>=0;
-                if(ImGui::Checkbox("Customize game interface brightness",&custom)){
-                    output.uiBrightness=custom?(calibrated?1.f:1.5f):-1;
-                    changed=true;
-                }
-                if(custom&&calibrated){
-                    float white=std::max(1.f,output.uiBrightness*hdr::UiWhiteNits);
-                    if(NumberRow("Game UI reference white","HDRUIWhite",&white,1,4*hdr::UiWhiteNits,hdr::UiWhiteNits,"%.0f nits","%.0f")){
-                        output.uiBrightness=white/hdr::UiWhiteNits;
-                        changed=true;
-                    }
-                    HelpText("Changes white in the game menus and HUD while the color correction is active.");
-                }else if(custom){
-                    changed|=NumberRow("Native HDR blend level","HDRUIBrightness",&output.uiBrightness,hdr::MinimumUiGain,4,1.5f,"%.2f","%.3f");
-                    HelpText("Applies live when the game's HDR blend is active.");
-                }
-            }
+            HelpText("Changes white in the game menus and HUD live.");
             ImGui::Unindent();
         }
         if(layout::Group("Advanced output")){
             ImGui::Indent();
-            HelpText("Changing the buffer type or signaling needs a restart.");
+            HelpText("Changing the buffer format needs a restart.");
             constexpr const char* buffers[]={"Match output profile","Keep native buffer","10-bit RGB10A2","16-bit float RGBA"};
             changed|=Choice("Buffer format",&output.buffer,buffers,IM_ARRAYSIZE(buffers));
             if(!hdr::CompatibleBuffer(output))
                 ImGui::TextWrapped("Choose a buffer compatible with this output profile.");
-            changed|=ImGui::Checkbox("Use DXGI HDR signaling",&output.dxgiSignaling);
-            if(hdr::PQ(output.mode)&&output.dxgiSignaling){
+            if(hdr::PQ(output.mode)){
                 changed|=ImGui::Checkbox("Customize HDR10 metadata",&output.customMetadata);
                 if(output.customMetadata){
                     changed|=NumberRow("Mastering peak (nits)","HDRPeak",&output.peakNits,80,10000,1000,"%.0f","%.0f");
@@ -1596,6 +1579,7 @@ void Draw(Context& c) {
                 ImGui::Indent();HelpText("Unchecked = Native. Ranges are exploratory; the game may clamp values. Camera transitions keep native blending. Some effects need a native texture or an enabled rendering feature.");
                 const char* previous=nullptr;bool opened=false;
                 for(size_t i=0;i<postprocess::Count;++i){const auto& spec=postprocess::Specs[i];
+                    if(i==postprocess::ExposureBiasIndex&&config.hdrOutput.mode>0)continue;
                     if(!previous||std::strcmp(previous,spec.group)){
                         if(previous&&opened)ImGui::Unindent();
                         previous=spec.group;opened=layout::Group(spec.group);if(opened)ImGui::Indent();

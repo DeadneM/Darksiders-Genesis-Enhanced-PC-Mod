@@ -23,7 +23,9 @@ float3 DecodePq(float3 encoded){
     std::string source(color);
     source+=body;
     const std::string white=std::to_string(static_cast<unsigned>(UiWhiteNits));
-    const D3D_SHADER_MACRO macros[]={{"HDR10",pq?"1":"0"},{"UI_WHITE_NITS",white.c_str()},{nullptr,nullptr}};
+    const std::string maxWhite=std::to_string(static_cast<unsigned>(MaxUiWhiteNits));
+    const D3D_SHADER_MACRO macros[]={{"HDR10",pq?"1":"0"},{"UI_WHITE_NITS",white.c_str()},
+        {"UI_MAX_WHITE_NITS",maxWhite.c_str()},{nullptr,nullptr}};
     return D3DCompile(source.data(),source.size(),name,macros,nullptr,"main","ps_4_0",
         D3DCOMPILE_OPTIMIZATION_LEVEL3,0,bytecode,nullptr);
 }

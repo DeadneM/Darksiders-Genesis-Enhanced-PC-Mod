@@ -91,24 +91,24 @@ internal static class UpdateEngineSafetyTests {
             File.WriteAllText(mod,"[HDR]\r\nOutputMode=3\r\nUIBrightness=2\r\nUIComposition=0\r\n",encoding);
             UpdateEngine.ApplyRenderQualityFiles(mod,engine,delegate{return false;});
             string migrated=File.ReadAllText(engine,encoding);
-            Check(migrated.Contains("r.HDR.UI.CompositeMode=0")&&migrated.Contains("r.HDR.UI.Level=0.75")&&
-                !File.ReadAllText(ledger).Contains("r.HDR.UI.Level"),"explicit Standard composition wins and migration releases prior brightness");
+            Check(migrated.Contains("r.HDR.UI.CompositeMode=1")&&migrated.Contains("r.HDR.UI.Level=0.75")&&
+                !File.ReadAllText(ledger).Contains("r.HDR.UI.Level"),"managed composition replaces old Standard and releases prior brightness");
             File.WriteAllText(mod,"[HDR]\r\nOutputMode=-1\r\n",encoding);
             UpdateEngine.ApplyRenderQualityFiles(mod,engine,delegate{return false;});
             File.WriteAllText(mod,"[HDR]\r\nOutputMode=1\r\nBackBuffer=1\r\nDXGISignaling=0\r\n",encoding);
-            Check(UpdateEngine.ApplyRenderQualityFiles(mod,engine,delegate{return false;})==4&&
-                File.ReadAllText(engine,encoding).Contains("r.HDR.Display.OutputDevice=3")&&
+            Check(UpdateEngine.ApplyRenderQualityFiles(mod,engine,delegate{return false;})==5&&
+                File.ReadAllText(engine,encoding).Contains("r.HDR.Display.OutputDevice=0")&&
                 !File.ReadAllText(engine,encoding).Contains("r.DefaultBackBufferPixelFormat="),
-                "HDR10 with native buffer requests PQ and leaves the buffer CVar alone");
+                "HDR10 with native buffer defers PQ and leaves the buffer CVar alone");
             File.WriteAllText(mod,"[HDR]\r\nOutputMode=1\r\nBackBuffer=3\r\n",encoding);
-            Check(UpdateEngine.ApplyRenderQualityFiles(mod,engine,delegate{return false;})==4&&!File.Exists(ledger)&&
+            Check(UpdateEngine.ApplyRenderQualityFiles(mod,engine,delegate{return false;})==5&&!File.Exists(ledger)&&
                 File.ReadAllText(engine,encoding).Contains("r.HDR.Display.OutputDevice=1"),
                 "an explicit buffer conflict releases the previous profile");
             File.WriteAllText(mod,"[HDR]\r\nOutputMode=-1\r\n",encoding);UpdateEngine.ApplyRenderQualityFiles(mod,engine,delegate{return false;});
             File.WriteAllText(mod,"[HDR]\r\nOutputMode=0\r\nUIBrightness=1.5\r\n",encoding);Check(UpdateEngine.ApplyRenderQualityFiles(mod,engine,delegate{return false;})==4,"explicit SDR requests four output CVars and leaves HUD native");
             Check(File.ReadAllText(engine,encoding).Contains("r.HDR.EnableHDROutput=0")&&File.ReadAllText(engine,encoding).Contains("r.HDR.UI.Level=0.75"),"SDR does not leak the saved optional HDR HUD level");
             File.WriteAllText(mod,"[HDR]\r\nOutputMode=-1\r\n",encoding);UpdateEngine.ApplyRenderQualityFiles(mod,engine,delegate{return false;});
-            foreach(string invalid in new[]{"OutputMode=1\r\nBackBuffer=4","OutputMode=1\r\nBackBuffer=NaN","OutputMode=5","OutputMode=1.5","OutputMode=1\r\nUIBrightness=NaN","OutputMode=1\r\nUIBrightness=5","OutputMode=1\r\nUIComposition=2"}){
+            foreach(string invalid in new[]{"OutputMode=1\r\nBackBuffer=4","OutputMode=1\r\nBackBuffer=NaN","OutputMode=5","OutputMode=1.5","OutputMode=1\r\nUIBrightness=NaN","OutputMode=1\r\nUIBrightness=13","OutputMode=1\r\nUIComposition=2"}){
                 original=File.ReadAllBytes(engine);File.WriteAllText(mod,"[HDR]\r\n"+invalid+"\r\n",encoding);bool rejected=false;
                 try{UpdateEngine.ApplyRenderQualityFiles(mod,engine,delegate{return false;});}catch(InvalidDataException){rejected=true;}
                 Check(rejected&&!File.Exists(ledger)&&Convert.ToBase64String(original)==Convert.ToBase64String(File.ReadAllBytes(engine)),"invalid HDR preference causes no partial engine edit");

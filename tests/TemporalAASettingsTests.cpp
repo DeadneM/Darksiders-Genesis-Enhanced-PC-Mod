@@ -78,7 +78,8 @@ void Run(){
     Check(hdr::EngineProfile{1,3,2}.Mode()==1&&hdr::EngineProfile{1,4,2}.Mode()==2&&
         hdr::EngineProfile{1,6,0}.Mode()==4&&hdr::EngineProfile{1,4,0}.Mode()==-1,
         "render readback identifies the curve only when the output encoding agrees");
-    const auto boundedHdr=dg::hdr::Normalize({4,9});Check(boundedHdr.mode==4&&boundedHdr.uiBrightness==4,"HDR UI range remains bounded");
+    const auto boundedHdr=dg::hdr::Normalize({4,20});Check(boundedHdr.mode==4&&boundedHdr.uiBrightness==hdr::MaxUiGain,"HDR UI white is bounded at 2000 nits");
+    Check(hdr::Normalize({2,-1}).uiBrightness==hdr::DefaultUiGain,"automatic HDR white is 400 nits");
     const auto invalidHdr=dg::hdr::Normalize({99,std::numeric_limits<float>::quiet_NaN()});Check(invalidHdr.mode==-1&&invalidHdr.uiBrightness==-1,"invalid HDR input fails to Native");
     for(size_t i=0;i<dg::render_quality::Specs.size();++i){const auto& spec=dg::render_quality::Specs[i];
         Check(dg::render_quality::Normalize(i,-1)==-1&&dg::render_quality::Normalize(i,std::numeric_limits<float>::quiet_NaN())==-1,"Native and invalid rendering inputs stay Native");

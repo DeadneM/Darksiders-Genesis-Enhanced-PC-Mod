@@ -7094,3 +7094,7 @@ Chez nous, l’aperçu retire la scène et le voile subsiste. Avant toute nouvel
 # V1.196
 
 [Comparaison du decodage de la couche 2D](V1_196_HDR_UI_SRGB_DECODE.md).
+
+# V1.197
+
+[Blanc de reference et exposition de la scene HDR](V1_197_HDR_UI_WHITE_LIVE_SCENE.md).

@@ -706,14 +706,14 @@ bool Store::Load() {
         int(GetPrivateProfileIntW(L"HDR",L"OutputMode",-1,path_.c_str())),
         ReadFloat(L"HDR",L"UIBrightness",-1,path_),
         int(GetPrivateProfileIntW(L"HDR",L"BackBuffer",0,path_.c_str())),
-        ReadBool(L"HDR",L"DXGISignaling",true,path_),
+        true,
         ReadBool(L"HDR",L"CustomMetadata",false,path_),
         ReadFloat(L"HDR",L"PeakNits",1000,path_),
         ReadFloat(L"HDR",L"MinNits",.001f,path_),
         ReadFloat(L"HDR",L"MaxCLL",1000,path_),
         ReadFloat(L"HDR",L"MaxFALL",400,path_),
-        int(GetPrivateProfileIntW(L"HDR",L"UIComposition",-1,path_.c_str())),
-        ReadBool(L"HDR",L"CorrectGameUI",true,path_)
+        1,
+        true
     });
     const bool oldOrbit=ReadBool(L"Features",L"CameraControllerOrbit",true,path_);
     tpsCameraStickMode=std::clamp(static_cast<int>(GetPrivateProfileIntW(

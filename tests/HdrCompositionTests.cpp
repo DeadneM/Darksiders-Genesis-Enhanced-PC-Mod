@@ -148,6 +148,8 @@ void Run(){
         const auto whiteEdge=render.Draw(decode.Get(),{128,128,128,128},scene,1);
         Check(std::abs(whiteEdge[0]-Encode((200.0*127+white*128)/255,pq))<.002f,
             "sRGB decoding preserves the coverage and color of a white edge");
+        const auto brightest=render.Draw(decode.Get(),{255,255,255,255},scene,dg::hdr::MaxUiGain);
+        Check(std::abs(brightest[0]-Encode(2000,pq))<.003f,"UI white reaches 2000 nits");
         const auto first=render.Draw(shader.Get(),{255,255,255,255},scene,1);
         const auto second=render.Draw(shader.Get(),{255,255,255,255},scene,2);
         Check(std::abs(first[0]-Encode(white,pq))<.002f&&std::abs(second[0]-Encode(2*white,pq))<.002f,

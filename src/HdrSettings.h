@@ -3,6 +3,10 @@
 #include <cmath>
 namespace dg::hdr {
 inline constexpr float UiWhiteNits=160.f;
+inline constexpr float DefaultUiWhiteNits=400.f;
+inline constexpr float MaxUiWhiteNits=2000.f;
+inline constexpr float DefaultUiGain=DefaultUiWhiteNits/UiWhiteNits;
+inline constexpr float MaxUiGain=MaxUiWhiteNits/UiWhiteNits;
 inline constexpr float MinimumUiGain=1.f/UiWhiteNits;
 // -1 Native, 0 SDR, 1/2 HDR10 1000/2000 nits, 3/4 scRGB 1000/2000 nits.
 struct Settings {
@@ -65,7 +69,7 @@ struct EngineProfile {
 inline float Bound(float v,float low,float high,float fallback){return std::isfinite(v)?std::clamp(v,low,high):std::clamp(fallback,low,high);}
 inline Settings Normalize(Settings s){
     if(s.mode < -1 || s.mode > 4)s.mode=-1;
-    s.uiBrightness=std::isfinite(s.uiBrightness)&&s.uiBrightness>=0?std::clamp(s.uiBrightness,0.0f,4.0f):-1.0f;
+    s.uiBrightness=std::isfinite(s.uiBrightness)&&s.uiBrightness>=0?std::clamp(s.uiBrightness,MinimumUiGain,MaxUiGain):s.mode>0?DefaultUiGain:-1.0f;
     if(s.buffer<0||s.buffer>3)s.buffer=0;
     if(s.uiComposition < -1 || s.uiComposition > 1)s.uiComposition=-1;
     s.peakNits=Bound(s.peakNits,80,10000,1000);
