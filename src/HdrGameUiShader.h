@@ -2,7 +2,7 @@
 #include "HdrShaderColor.h"
 
 namespace dg::hdr::game_ui {
-inline HRESULT Compile(bool pq,ID3DBlob** bytecode,bool decodeUi=false){
+inline HRESULT Compile(bool pq,ID3DBlob** bytecode,bool decodeUi=false,bool adjustScene=false){
     // The game binds a BGRA8 UNORM view for UITargetRT. This blend
     // expects linear premultiplied RGB. HDRSourceRT matches the output.
     // The native UILevel binding is b0 + 0xAC in both permutations.
@@ -12,10 +12,18 @@ Texture2D hdrScene : register(t1);
 SamplerState uiSampler : register(s0);
 SamplerState sceneSampler : register(s1);
 cbuffer UiGlobals : register(b0) { float uiLevel : packoffset(c10.w); };
+#if DGE_ADJUST_SCENE
+cbuffer SceneGlobals : register(b1) { float sceneGain; };
+#endif
 float4 main(float2 uv : TEXCOORD0) : SV_Target {
     const float4 scene=hdrScene.Sample(sceneSampler,uv);
     const float4 ui=uiLayer.Sample(uiSampler,uv);
+#if DGE_ADJUST_SCENE
+    const float gain=sceneGain;
+#else
     if(ui.a<=0.0) return scene;
+    const float gain=1.0;
+#endif
     const float coverage=saturate(ui.a);
     const float sceneWeight=1.0-coverage;
     float3 uiLinear=ui.rgb;
@@ -26,14 +34,15 @@ float4 main(float2 uv : TEXCOORD0) : SV_Target {
 #endif
     const float white=clamp(UI_WHITE_NITS*uiLevel,1.0,UI_MAX_WHITE_NITS);
 #if HDR10
-    const float3 color=EncodePq(DecodePq(scene.rgb)*sceneWeight+ToBt2020(uiLinear)*white);
+    const float3 color=EncodePq(DecodePq(scene.rgb)*(sceneWeight*gain)+ToBt2020(uiLinear)*white);
 #else
-    const float3 color=scene.rgb*sceneWeight+uiLinear*(white/80.0);
+    const float3 color=scene.rgb*(sceneWeight*gain)+uiLinear*(white/80.0);
 #endif
     return float4(color,scene.a);
 }
 )HLSL";
-    const std::string shader=std::string(decodeUi?"#define DGE_DECODE_UI 1\n":"#define DGE_DECODE_UI 0\n")+source;
+    const std::string shader=std::string(decodeUi?"#define DGE_DECODE_UI 1\n":"#define DGE_DECODE_UI 0\n")+
+        (adjustScene?"#define DGE_ADJUST_SCENE 1\n":"#define DGE_ADJUST_SCENE 0\n")+source;
     return CompileColorShader(shader,pq,"DGE HDR game interface",bytecode);
 }
 }

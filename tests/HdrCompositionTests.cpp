@@ -79,16 +79,16 @@ Pixel main(uint index:SV_VertexID) {
         context->RSSetState(state.Get());
     }
 
-    ComPtr<ID3D11PixelShader> CreatePixelShader(bool pq,bool decodeUi=false){
+    ComPtr<ID3D11PixelShader> CreatePixelShader(bool pq,bool decodeUi=false,bool adjustScene=false){
         ComPtr<ID3DBlob> code;
-        Check(SUCCEEDED(dg::hdr::game_ui::Compile(pq,&code,decodeUi)),"compile game interface pixel shader");
+        Check(SUCCEEDED(dg::hdr::game_ui::Compile(pq,&code,decodeUi,adjustScene)),"compile game interface pixel shader");
         ComPtr<ID3D11PixelShader> shader;
         Check(SUCCEEDED(device->CreatePixelShader(code->GetBufferPointer(),code->GetBufferSize(),nullptr,&shader)),
             "create game interface pixel shader");
         return shader;
     }
 
-    Pixel Draw(ID3D11PixelShader* shader,const std::array<unsigned char,4>& ui,const Pixel& scene,float level){
+    Pixel Draw(ID3D11PixelShader* shader,const std::array<unsigned char,4>& ui,const Pixel& scene,float level,float sceneGain=1){
         // The game exposes Slate's UI target through a BGRA8 UNORM view.
         const std::array<unsigned char,4> bgra{ui[2],ui[1],ui[0],ui[3]};
         const auto layer=MakeTexture(DXGI_FORMAT_B8G8R8A8_UNORM,D3D11_BIND_SHADER_RESOURCE,bgra.data(),4);
@@ -107,7 +107,12 @@ Pixel main(uint index:SV_VertexID) {
         ComPtr<ID3D11Buffer> constants;
         Check(SUCCEEDED(device->CreateBuffer(&desc,&initial,&constants)),"create fixture UI constants");
 
-        ID3D11Buffer* buffer=constants.Get();
+        std::array<float,4> gain{sceneGain,0,0,0};
+        desc.ByteWidth=sizeof(gain);
+        const D3D11_SUBRESOURCE_DATA gainInitial{gain.data(),0,0};
+        ComPtr<ID3D11Buffer> gainBuffer;
+        Check(SUCCEEDED(device->CreateBuffer(&desc,&gainInitial,&gainBuffer)),"create fixture scene gain");
+        ID3D11Buffer* buffers[]={constants.Get(),gainBuffer.Get()};
         ID3D11ShaderResourceView* views[]={uiView.Get(),sceneView.Get()};
         ID3D11SamplerState* samplers[]={sampler.Get(),sampler.Get()};
         ID3D11RenderTargetView* rtv=target.Get();
@@ -117,7 +122,7 @@ Pixel main(uint index:SV_VertexID) {
         context->PSSetShader(shader,nullptr,0);
         context->PSSetShaderResources(0,2,views);
         context->PSSetSamplers(0,2,samplers);
-        context->PSSetConstantBuffers(0,1,&buffer);
+        context->PSSetConstantBuffers(0,2,buffers);
         context->RSSetViewports(1,&viewport);
         context->OMSetRenderTargets(1,&rtv,nullptr);
         context->Draw(3,0);
@@ -150,6 +155,13 @@ void Run(){
             "sRGB decoding preserves the coverage and color of a white edge");
         const auto brightest=render.Draw(decode.Get(),{255,255,255,255},scene,dg::hdr::MaxUiGain);
         Check(std::abs(brightest[0]-Encode(2000,pq))<.003f,"UI white reaches 2000 nits");
+        auto sceneShader=render.CreatePixelShader(pq,true,true);
+        const auto dim=render.Draw(sceneShader.Get(),{0,0,0,0},scene,1,.5f);
+        const auto bright=render.Draw(sceneShader.Get(),{0,0,0,0},scene,1,2.f);
+        Check(std::abs(dim[0]-Encode(100,pq))<.002f&&std::abs(bright[0]-Encode(400,pq))<.002f,
+            "scene exposure changes untouched scene pixels in both HDR formats");
+        const auto exposedWhite=render.Draw(sceneShader.Get(),{255,255,255,255},scene,1,2.f);
+        Check(std::abs(exposedWhite[0]-Encode(white,pq))<.002f,"scene exposure preserves opaque UI white");
         const auto first=render.Draw(shader.Get(),{255,255,255,255},scene,1);
         const auto second=render.Draw(shader.Get(),{255,255,255,255},scene,2);
         Check(std::abs(first[0]-Encode(white,pq))<.002f&&std::abs(second[0]-Encode(2*white,pq))<.002f,

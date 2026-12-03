@@ -17,6 +17,7 @@ struct Settings {
     float peakNits=1000,minNits=.001f,maxCLL=1000,maxFALL=400;
     int uiComposition=-1;
     bool correctUiColors=true;
+    float sceneExposure=0;
 };
 inline constexpr bool PQ(int mode){return mode==1||mode==2;}
 // Buffer choices: match the profile, native, RGB10, or float16.
@@ -76,6 +77,7 @@ inline Settings Normalize(Settings s){
     s.minNits=Bound(s.minNits,0,20,.001f);
     s.maxCLL=Bound(s.maxCLL,1,10000,1000);
     s.maxFALL=Bound(s.maxFALL,1,s.maxCLL,400);
+    s.sceneExposure=Bound(s.sceneExposure,-2,2,0);
     return s;
 }
 }

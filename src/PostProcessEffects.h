@@ -33,8 +33,6 @@ inline constexpr std::array<Spec,17> Specs={{
     {"MotionBlurMax","Motion blur maximum","Maximum blur (% of screen)",100.0f,5.0f,0x49c,0x19,0x4,0x3795630,0x3797308,0x1dd3120,0x2eb73b0,0x2eb83f0},
 }};
 inline constexpr size_t Count=Specs.size();
-inline constexpr size_t ExposureBiasIndex=13;
-static_assert(Specs[ExposureBiasIndex].offset==0x30C);
 inline constexpr size_t MotionMaximumIndex=16;
 static_assert(Specs[MotionMaximumIndex].offset==0x49C);
 static_assert(Count<64);

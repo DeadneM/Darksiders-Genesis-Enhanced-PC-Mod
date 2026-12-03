@@ -1,3 +1,7 @@
+# V1.198 — exposition directe HDR
+
+**Expérimentale.** [Procédure et critères](V1_198_HDR_SCENE_SIGNAL_EXPOSURE.md).
+
 # V1.197 — interface et exposition HDR
 
 **Expérimentale.** [Procédure et critères](V1_197_HDR_UI_WHITE_LIVE_SCENE.md).

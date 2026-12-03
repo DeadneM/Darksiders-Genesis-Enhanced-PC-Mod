@@ -15,6 +15,11 @@ inline bool pqProfile=false;
 inline std::atomic_bool configured{false},transportActive{false},used{false};
 inline std::atomic<ID3D11PixelShader*> nativeShader{nullptr};
 inline ID3D11PixelShader* correctedShader=nullptr;
+inline Microsoft::WRL::ComPtr<ID3D11PixelShader> sceneShader;
+inline Microsoft::WRL::ComPtr<ID3D11Buffer> sceneConstants;
+inline std::atomic<float> sceneGain{1};
+inline std::atomic_bool sceneReady{false};
+inline thread_local ID3D11DeviceContext* correctedContext=nullptr;
 inline std::atomic_bool inputsLogged{false};
 inline thread_local ID3D11DeviceContext* inputContext=nullptr;
 inline SRWLOCK createLock=SRWLOCK_INIT;
@@ -38,6 +43,14 @@ inline void Observe(ID3D11Device* device,const void* code,size_t length,
         HRESULT hr=Compile(pqProfile,&bytecode,true);
         if(SUCCEEDED(hr))hr=create(device,bytecode->GetBufferPointer(),bytecode->GetBufferSize(),nullptr,&correctedShader);
         if(SUCCEEDED(hr)&&correctedShader){
+            Microsoft::WRL::ComPtr<ID3DBlob> sceneCode;
+            if(SUCCEEDED(Compile(pqProfile,sceneCode.GetAddressOf(),true,true))&&
+               SUCCEEDED(create(device,sceneCode->GetBufferPointer(),sceneCode->GetBufferSize(),nullptr,sceneShader.GetAddressOf()))){
+                D3D11_BUFFER_DESC desc{};
+                desc.ByteWidth=16;
+                desc.BindFlags=D3D11_BIND_CONSTANT_BUFFER;
+                sceneReady.store(SUCCEEDED(device->CreateBuffer(&desc,nullptr,sceneConstants.GetAddressOf())),std::memory_order_release);
+            }
             shader->AddRef();
             nativeShader.store(shader,std::memory_order_release);
             if(log)log("HDR game UI: matched native Slate compositor and prepared calibrated shader");
@@ -47,6 +60,7 @@ inline void Observe(ID3D11Device* device,const void* code,size_t length,
 }
 
 inline bool BindCorrected(ID3D11DeviceContext* context,ID3D11PixelShader* shader,UINT classCount,SetFn set){
+    correctedContext=nullptr;
     if(!inputsLogged.load(std::memory_order_relaxed)){
         const auto* native=nativeShader.load(std::memory_order_acquire);
         inputContext=shader&&shader==native&&classCount==0?context:nullptr;
@@ -57,6 +71,7 @@ inline bool BindCorrected(ID3D11DeviceContext* context,ID3D11PixelShader* shader
     const bool ready=correctedShader&&configured.load(std::memory_order_relaxed);
     if(ready){
         set(context,correctedShader,nullptr,0);
+        correctedContext=context;
         if(!used.load(std::memory_order_relaxed))used.store(true,std::memory_order_relaxed);
     }
     ReleaseSRWLockShared(&createLock);
@@ -88,6 +103,42 @@ inline void InspectInputs(ID3D11DeviceContext* context,LogFn log){
     inputContext=nullptr;
 }
 
+template<class Draw>
+inline void DrawWithSceneExposure(ID3D11DeviceContext* context,SetFn set,Draw draw){
+    const float gain=sceneGain.load(std::memory_order_relaxed);
+    if(gain==1.f||!context||context!=correctedContext||!set||
+       !sceneReady.load(std::memory_order_acquire)||!transportActive.load(std::memory_order_relaxed)||
+       context->GetType()!=D3D11_DEVICE_CONTEXT_IMMEDIATE){
+        draw();return;
+    }
+
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> bound,shader;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> constants,previous;
+    context->PSGetShader(bound.GetAddressOf(),nullptr,nullptr);
+    AcquireSRWLockShared(&createLock);
+    if(bound&&bound.Get()==correctedShader){
+        shader=sceneShader;
+        constants=sceneConstants;
+    }
+    ReleaseSRWLockShared(&createLock);
+    if(!shader||!constants){draw();return;}
+
+    const float data[4]={gain,0,0,0};
+    context->PSGetConstantBuffers(1,1,previous.GetAddressOf());
+    static float uploadedGain=0;
+    if(uploadedGain!=gain){
+        context->UpdateSubresource(constants.Get(),0,nullptr,data,0,0);
+        uploadedGain=gain;
+    }
+    ID3D11Buffer* slot=constants.Get();
+    context->PSSetConstantBuffers(1,1,&slot);
+    set(context,shader.Get(),nullptr,0);
+    draw();
+    set(context,bound.Get(),nullptr,0);
+    slot=previous.Get();
+    context->PSSetConstantBuffers(1,1,&slot);
+}
+
 inline void Shutdown(LogFn log){
     const bool requested=configured.exchange(false,std::memory_order_acq_rel);
     transportActive.store(false,std::memory_order_release);
@@ -96,6 +147,9 @@ inline void Shutdown(LogFn log){
         correctedShader?1:0,used.load(std::memory_order_relaxed)?1:0);
     if(auto* shader=nativeShader.exchange(nullptr))shader->Release();
     if(correctedShader){correctedShader->Release();correctedShader=nullptr;}
+    sceneReady.store(false,std::memory_order_release);
+    sceneShader.Reset();
+    sceneConstants.Reset();
 
     inputContext=nullptr;
     ReleaseSRWLockExclusive(&createLock);

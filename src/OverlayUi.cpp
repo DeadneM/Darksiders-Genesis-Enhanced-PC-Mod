@@ -29,6 +29,7 @@
 #include "UpdateFeature.h"
 #include "UpdateNoticeUi.h"
 #include "BuildInfo.h"
+#include "HdrGameUiFeature.h"
 #include "HealthFeature.h"
 #include "GlideFeature.h"
 #include "GrappleRangeFeature.h"
@@ -218,18 +219,11 @@ void DrawHdr(Context& c){
     if(output.mode>0){
         if(layout::Group("Scene")){
             ImGui::Indent();
-            constexpr auto exposure=postprocess::ExposureBiasIndex;
-            auto& bias=config.postProcess[exposure];
-            ImGui::BeginDisabled(!postprocess::Ready(exposure));
-            bool custom=bias>=0;
-            if(ImGui::Checkbox("Override scene exposure",&custom)){
-                bias=custom?0.f:-1.f;
-                config.Save();
-            }
-            if(custom&&NumberRow("Scene exposure (EV)","HDRExposure",&bias,
-                0,postprocess::Specs[exposure].maximum,0,"%.2f EV","%.3f"))config.Save();
+            ImGui::BeginDisabled(!hdr::game_ui::sceneReady.load(std::memory_order_acquire));
+            changed|=NumberRow("Scene exposure (EV)","HDRExposure",&output.sceneExposure,
+                -2,2,0,"%.2f EV","%.3f");
             ImGui::EndDisabled();
-            HelpText("Scene exposure applies live through the game's camera post-processing. It also applies in SDR.");
+            HelpText("Changes the HDR scene live. The menus and HUD keep their reference white.");
             ImGui::Unindent();
         }
         if(layout::Group("Interface")){
@@ -260,7 +254,7 @@ void DrawHdr(Context& c){
                     changed|=NumberRow("Mastering black (nits)","HDRBlack",&output.minNits,0,20,.001f,"%.4f","%.4f");
                     changed|=NumberRow("Content peak (MaxCLL)","HDRCLL",&output.maxCLL,1,10000,1000,"%.0f","%.0f");
                     changed|=NumberRow("Frame-average peak (MaxFALL)","HDRFALL",&output.maxFALL,1,output.maxCLL,400,"%.0f","%.0f");
-                    HelpText("HDR10 metadata updates live on the active HDR10 output. Your display may ignore it.");
+                    HelpText("Metadata is sent to the display live. Use Scene exposure to change the rendered image.");
                 }
             }
             ImGui::Unindent();
@@ -1579,7 +1573,6 @@ void Draw(Context& c) {
                 ImGui::Indent();HelpText("Unchecked = Native. Ranges are exploratory; the game may clamp values. Camera transitions keep native blending. Some effects need a native texture or an enabled rendering feature.");
                 const char* previous=nullptr;bool opened=false;
                 for(size_t i=0;i<postprocess::Count;++i){const auto& spec=postprocess::Specs[i];
-                    if(i==postprocess::ExposureBiasIndex&&config.hdrOutput.mode>0)continue;
                     if(!previous||std::strcmp(previous,spec.group)){
                         if(previous&&opened)ImGui::Unindent();
                         previous=spec.group;opened=layout::Group(spec.group);if(opened)ImGui::Indent();
