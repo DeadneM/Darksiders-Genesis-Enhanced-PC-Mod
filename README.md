@@ -1,3 +1,7 @@
+# V1.199 — pic lumineux HDR en direct
+
+**Expérimentale.** [Procédure et critères](docs/V1_199_HDR_LIVE_SCENE_PEAK.md).
+
 # V1.198 — exposition directe HDR
 
 **Expérimentale.** [Procédure et critères](docs/V1_198_HDR_SCENE_SIGNAL_EXPOSURE.md).

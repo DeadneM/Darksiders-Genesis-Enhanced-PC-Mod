@@ -104,23 +104,16 @@ namespace DarksidersGenesisUpdater {
                 throw new InvalidDataException("HDR OutputMode must be Native (-1), SDR (0), or a profile 1..4");
             if(rawBrightness!=null&&(!double.TryParse(rawBrightness,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out brightness)||double.IsNaN(brightness)||double.IsInfinity(brightness)||brightness>12.5))
                 throw new InvalidDataException("Invalid HDR UI brightness");
-            int buffer=0;string rawBuffer=RenderRead("HDR","BackBuffer",modIni);
-            if(rawBuffer!=null&&(!int.TryParse(rawBuffer,out buffer)||buffer<0||buffer>3))throw new InvalidDataException("Invalid HDR back buffer choice");
-            int composition=-1;string rawComposition=RenderRead("HDR","UIComposition",modIni);
-            if(rawComposition!=null&&(!int.TryParse(rawComposition,out composition)||composition < -1||composition>1))
-                throw new InvalidDataException("Invalid HDR interface composition");
             bool pq=mode==1||mode==2;
             // Keep the startup encoding SDR until the ASI has a working PQ swap chain.
             bool managedPq=pq;
             var values=new double[]{-1,-1,-1,-1,-1,-1,-1};
-            // Preserve a conflicting choice without applying it to the renderer.
-            if(mode>0&&buffer>=2&&buffer!=(pq?2:3))return values;
             if(mode>=0){
                 values[0]=values[1]=mode>0?1:0;
                 values[2]=mode>0&&!managedPq?mode+2:0;
                 values[3]=pq&&!managedPq?2:0;
             }
-            if(mode>0&&buffer!=1)values[6]=pq?4:3;
+            if(mode>0)values[6]=pq?4:3;
             if(mode>0)values[4]=1;
             return values;
         }

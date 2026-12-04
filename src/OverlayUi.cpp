@@ -222,6 +222,14 @@ void DrawHdr(Context& c){
             ImGui::BeginDisabled(!hdr::game_ui::sceneReady.load(std::memory_order_acquire));
             changed|=NumberRow("Scene exposure (EV)","HDRExposure",&output.sceneExposure,
                 -2,2,0,"%.2f EV","%.3f");
+            bool limitPeak=output.scenePeak>0;
+            if(ImGui::Checkbox("Limit scene peak brightness",&limitPeak)){
+                output.scenePeak=limitPeak?1000.f:0.f;
+                changed=true;
+            }
+            if(limitPeak)
+                changed|=NumberRow("Scene peak brightness","HDRScenePeak",&output.scenePeak,
+                    100,4000,1000,"%.0f nits","%.0f");
             ImGui::EndDisabled();
             HelpText("Changes the HDR scene live. The menus and HUD keep their reference white.");
             ImGui::Unindent();
@@ -238,25 +246,6 @@ void DrawHdr(Context& c){
                 changed=true;
             }
             HelpText("Changes white in the game menus and HUD live.");
-            ImGui::Unindent();
-        }
-        if(layout::Group("Advanced output")){
-            ImGui::Indent();
-            HelpText("Changing the buffer format needs a restart.");
-            constexpr const char* buffers[]={"Match output profile","Keep native buffer","10-bit RGB10A2","16-bit float RGBA"};
-            changed|=Choice("Buffer format",&output.buffer,buffers,IM_ARRAYSIZE(buffers));
-            if(!hdr::CompatibleBuffer(output))
-                ImGui::TextWrapped("Choose a buffer compatible with this output profile.");
-            if(hdr::PQ(output.mode)){
-                changed|=ImGui::Checkbox("Customize HDR10 metadata",&output.customMetadata);
-                if(output.customMetadata){
-                    changed|=NumberRow("Mastering peak (nits)","HDRPeak",&output.peakNits,80,10000,1000,"%.0f","%.0f");
-                    changed|=NumberRow("Mastering black (nits)","HDRBlack",&output.minNits,0,20,.001f,"%.4f","%.4f");
-                    changed|=NumberRow("Content peak (MaxCLL)","HDRCLL",&output.maxCLL,1,10000,1000,"%.0f","%.0f");
-                    changed|=NumberRow("Frame-average peak (MaxFALL)","HDRFALL",&output.maxFALL,1,output.maxCLL,400,"%.0f","%.0f");
-                    HelpText("Metadata is sent to the display live. Use Scene exposure to change the rendered image.");
-                }
-            }
             ImGui::Unindent();
         }
     }

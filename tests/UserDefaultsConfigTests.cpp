@@ -287,14 +287,14 @@ int main(int argc,char** argv){
     WritePrivateProfileStringW(L"HDR",L"DXGISignaling",L"0",path);
     WritePrivateProfileStringW(L"HDR",L"CustomMetadata",L"1",path);
     WritePrivateProfileStringW(L"HDR",L"PeakNits",L"800",path);
-    check(renamed.Load()&&renamed.hdrOutput.mode==1&&renamed.hdrOutput.buffer==2&&
+    check(renamed.Load()&&renamed.hdrOutput.mode==1&&renamed.hdrOutput.buffer==0&&
         renamed.hdrOutput.uiBrightness==1.25f&&renamed.hdrOutput.uiComposition==1&&renamed.hdrOutput.dxgiSignaling&&
-        renamed.hdrOutput.customMetadata&&renamed.hdrOutput.peakNits==800,
+        !renamed.hdrOutput.customMetadata&&renamed.hdrOutput.peakNits==800,
         "HDR10 INI restores interface, profile, buffer and metadata");
     check(dg::runtime::Get().hdrUiBrightness.load()==1.25f,"HDR interface level publishes to the render thread");
     renamed.showStrifeStowedBlades=true;
     check(renamed.SaveNow()&&renamed.Load()&&renamed.hdrOutput.mode==1&&renamed.hdrOutput.uiBrightness==1.25f&&
-        renamed.hdrOutput.uiComposition==1&&renamed.hdrOutput.buffer==2&&renamed.hdrOutput.customMetadata&&renamed.hdrOutput.peakNits==800,
+        renamed.hdrOutput.uiComposition==1&&renamed.hdrOutput.buffer==0&&!renamed.hdrOutput.customMetadata&&renamed.hdrOutput.peakNits==800,
         "HDR10 preferences survive a full save and load");
     check(renamed.showStrifeStowedBlades&&dg::runtime::Get().showStrifeStowedBlades.load(),
         "stowed blade setting still roundtrips into runtime");

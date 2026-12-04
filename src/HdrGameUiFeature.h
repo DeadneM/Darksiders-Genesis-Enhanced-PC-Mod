@@ -17,7 +17,8 @@ inline std::atomic<ID3D11PixelShader*> nativeShader{nullptr};
 inline ID3D11PixelShader* correctedShader=nullptr;
 inline Microsoft::WRL::ComPtr<ID3D11PixelShader> sceneShader;
 inline Microsoft::WRL::ComPtr<ID3D11Buffer> sceneConstants;
-inline std::atomic<float> sceneGain{1};
+struct SceneLevels {float gain=1,peak=0; bool operator==(const SceneLevels&) const=default;};
+inline std::atomic<SceneLevels> sceneLevels{SceneLevels{}};
 inline std::atomic_bool sceneReady{false};
 inline thread_local ID3D11DeviceContext* correctedContext=nullptr;
 inline std::atomic_bool inputsLogged{false};
@@ -105,8 +106,8 @@ inline void InspectInputs(ID3D11DeviceContext* context,LogFn log){
 
 template<class Draw>
 inline void DrawWithSceneExposure(ID3D11DeviceContext* context,SetFn set,Draw draw){
-    const float gain=sceneGain.load(std::memory_order_relaxed);
-    if(gain==1.f||!context||context!=correctedContext||!set||
+    const auto levels=sceneLevels.load(std::memory_order_relaxed);
+    if(levels==SceneLevels{}||!context||context!=correctedContext||!set||
        !sceneReady.load(std::memory_order_acquire)||!transportActive.load(std::memory_order_relaxed)||
        context->GetType()!=D3D11_DEVICE_CONTEXT_IMMEDIATE){
         draw();return;
@@ -123,12 +124,12 @@ inline void DrawWithSceneExposure(ID3D11DeviceContext* context,SetFn set,Draw dr
     ReleaseSRWLockShared(&createLock);
     if(!shader||!constants){draw();return;}
 
-    const float data[4]={gain,0,0,0};
+    const float data[4]={levels.gain,levels.peak,0,0};
     context->PSGetConstantBuffers(1,1,previous.GetAddressOf());
-    static float uploadedGain=0;
-    if(uploadedGain!=gain){
+    static SceneLevels uploaded{0,0};
+    if(uploaded!=levels){
         context->UpdateSubresource(constants.Get(),0,nullptr,data,0,0);
-        uploadedGain=gain;
+        uploaded=levels;
     }
     ID3D11Buffer* slot=constants.Get();
     context->PSSetConstantBuffers(1,1,&slot);
