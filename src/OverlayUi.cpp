@@ -228,7 +228,7 @@ void DrawHdr(Context& c){
                 changed=true;
             }
             if(limitPeak)
-                changed|=NumberRow(HDR peak white","HDRScenePeak",&output.scenePeak,
+                changed|=NumberRow("HDR peak white","HDRScenePeak",&output.scenePeak,
                     100,4000,1000,"%.0f nits","%.0f");
             ImGui::EndDisabled();
             changed|=NumberRow("Middle gray","HDRSceneGray",&output.sceneGray,4,50,18,"%.1f nits","%.2f");
