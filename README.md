@@ -1,3 +1,7 @@
+# V1.200 — calibration HDR de la scène
+
+**Expérimentale.** [Procédure et critères](docs/V1_200_HDR_SCENE_CALIBRATION.md).
+
 # V1.199 — pic lumineux HDR en direct
 
 **Expérimentale.** [Procédure et critères](docs/V1_199_HDR_LIVE_SCENE_PEAK.md).

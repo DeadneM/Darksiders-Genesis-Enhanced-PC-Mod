@@ -13,7 +13,23 @@ SamplerState uiSampler : register(s0);
 SamplerState sceneSampler : register(s1);
 cbuffer UiGlobals : register(b0) { float uiLevel : packoffset(c10.w); };
 #if DGE_ADJUST_SCENE
-cbuffer SceneGlobals : register(b1) { float sceneGain; float scenePeak; };
+cbuffer SceneGlobals : register(b1) { float sceneGain; float scenePeak; float sceneGray; float sceneBlack; };
+
+float3 CalibrateDarkTones(float3 nits){
+    if(sceneGray==18.0&&sceneBlack==0.0) return nits;
+#if HDR10
+    const float luminance=max(dot(nits,float3(0.2627,0.6780,0.0593)),0.0);
+#else
+    const float luminance=max(dot(nits,float3(0.2126,0.7152,0.0722)),0.0);
+#endif
+    if(luminance>=100.0) return nits;
+    if(luminance<18.0){
+        const float fraction=luminance/18.0;
+        return nits*(sceneGray/18.0)+sceneBlack*(1.0-fraction);
+    }
+    const float mapped=lerp(sceneGray,100.0,(luminance-18.0)/82.0);
+    return nits*(mapped/luminance);
+}
 
 float3 LimitHighlights(float3 nits){
     const float peak=max(nits.r,max(nits.g,nits.b));
@@ -49,7 +65,7 @@ float4 main(float2 uv : TEXCOORD0) : SV_Target {
     float3 sceneNits=scene.rgb*(80.0*gain);
 #endif
 #if DGE_ADJUST_SCENE
-    sceneNits=LimitHighlights(sceneNits);
+    sceneNits=LimitHighlights(CalibrateDarkTones(sceneNits));
 #endif
 #if HDR10
     const float3 color=EncodePq(sceneNits*sceneWeight+ToBt2020(uiLinear)*white);

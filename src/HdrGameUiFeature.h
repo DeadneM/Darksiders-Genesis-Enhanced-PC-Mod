@@ -17,7 +17,7 @@ inline std::atomic<ID3D11PixelShader*> nativeShader{nullptr};
 inline ID3D11PixelShader* correctedShader=nullptr;
 inline Microsoft::WRL::ComPtr<ID3D11PixelShader> sceneShader;
 inline Microsoft::WRL::ComPtr<ID3D11Buffer> sceneConstants;
-struct SceneLevels {float gain=1,peak=0; bool operator==(const SceneLevels&) const=default;};
+struct SceneLevels {float gain=1,peak=0,gray=18,black=0; bool operator==(const SceneLevels&) const=default;};
 inline std::atomic<SceneLevels> sceneLevels{SceneLevels{}};
 inline std::atomic_bool sceneReady{false};
 inline thread_local ID3D11DeviceContext* correctedContext=nullptr;
@@ -124,7 +124,7 @@ inline void DrawWithSceneExposure(ID3D11DeviceContext* context,SetFn set,Draw dr
     ReleaseSRWLockShared(&createLock);
     if(!shader||!constants){draw();return;}
 
-    const float data[4]={levels.gain,levels.peak,0,0};
+    const float data[4]={levels.gain,levels.peak,levels.gray,levels.black};
     context->PSGetConstantBuffers(1,1,previous.GetAddressOf());
     static SceneLevels uploaded{0,0};
     if(uploaded!=levels){

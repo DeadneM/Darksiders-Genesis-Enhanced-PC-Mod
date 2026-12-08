@@ -119,11 +119,14 @@ inline void ServiceLiveOutput(IDXGISwapChain* chain,const Settings& choice){
     if(!ModHdrActive(chain))return;
     const float exposure=Bound(choice.sceneExposure,-2,2,0);
     const float peak=Bound(choice.scenePeak,0,4000,0);
-    static float lastExposure=0,lastPeak=0;
-    if(lastExposure!=exposure||lastPeak!=peak){
-        game_ui::sceneLevels.store({std::exp2(exposure),peak},std::memory_order_relaxed);
+    static float lastExposure=0;
+    static game_ui::SceneLevels levels{};
+    const float gain=lastExposure==exposure?levels.gain:std::exp2(exposure);
+    const game_ui::SceneLevels wanted{gain,peak,Bound(choice.sceneGray,4,50,18),Bound(choice.sceneBlack,0,2,0)};
+    if(wanted!=levels){
+        game_ui::sceneLevels.store(wanted,std::memory_order_relaxed);
+        levels=wanted;
         lastExposure=exposure;
-        lastPeak=peak;
     }
     const auto game=engine_profile::appliedLive.load(std::memory_order_acquire);
     if(game.mode>0&&(game.mode!=transport.mode||game.composition!=transport.composition)){

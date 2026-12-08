@@ -715,7 +715,9 @@ bool Store::Load() {
         1,
         true,
         ReadFloat(L"HDR",L"SceneExposure",0,path_),
-        ReadFloat(L"HDR",L"ScenePeak",0,path_)
+        ReadFloat(L"HDR",L"ScenePeak",0,path_),
+        ReadFloat(L"HDR",L"SceneGray",18,path_),
+        ReadFloat(L"HDR",L"SceneBlack",0,path_)
     });
     const bool oldOrbit=ReadBool(L"Features",L"CameraControllerOrbit",true,path_);
     tpsCameraStickMode=std::clamp(static_cast<int>(GetPrivateProfileIntW(
@@ -1287,6 +1289,8 @@ bool Store::SaveNow() {
     WriteFloat(L"HDR",L"UIBrightness",normalizedHdr.uiBrightness,path_);
     WriteFloat(L"HDR",L"SceneExposure",normalizedHdr.sceneExposure,path_);
     WriteFloat(L"HDR",L"ScenePeak",normalizedHdr.scenePeak,path_);
+    WriteFloat(L"HDR",L"SceneGray",normalizedHdr.sceneGray,path_);
+    WriteFloat(L"HDR",L"SceneBlack",normalizedHdr.sceneBlack,path_);
     WriteInt(L"HDR",L"UIComposition",normalizedHdr.uiComposition,path_);
     WriteBool(L"HDR",L"CorrectGameUI",normalizedHdr.correctUiColors,path_);
     WriteInt(L"HDR",L"BackBuffer",normalizedHdr.buffer,path_);

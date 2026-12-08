@@ -88,7 +88,7 @@ Pixel main(uint index:SV_VertexID) {
         return shader;
     }
 
-    Pixel Draw(ID3D11PixelShader* shader,const std::array<unsigned char,4>& ui,const Pixel& scene,float level,float sceneGain=1,float scenePeak=0){
+    Pixel Draw(ID3D11PixelShader* shader,const std::array<unsigned char,4>& ui,const Pixel& scene,float level,float sceneGain=1,float scenePeak=0,float gray=18,float black=0){
         // The game exposes Slate's UI target through a BGRA8 UNORM view.
         const std::array<unsigned char,4> bgra{ui[2],ui[1],ui[0],ui[3]};
         const auto layer=MakeTexture(DXGI_FORMAT_B8G8R8A8_UNORM,D3D11_BIND_SHADER_RESOURCE,bgra.data(),4);
@@ -107,7 +107,7 @@ Pixel main(uint index:SV_VertexID) {
         ComPtr<ID3D11Buffer> constants;
         Check(SUCCEEDED(device->CreateBuffer(&desc,&initial,&constants)),"create fixture UI constants");
 
-        std::array<float,4> gain{sceneGain,scenePeak,0,0};
+        std::array<float,4> gain{sceneGain,scenePeak,gray,black};
         desc.ByteWidth=sizeof(gain);
         const D3D11_SUBRESOURCE_DATA gainInitial{gain.data(),0,0};
         ComPtr<ID3D11Buffer> gainBuffer;
@@ -165,6 +165,13 @@ void Run(){
             "soft highlight limit approaches the requested peak");
         const auto belowKnee=render.Draw(sceneShader.Get(),{0,0,0,0},scene,1,1,400);
         Check(std::abs(belowKnee[0]-scene[0])<.002f,"peak limit leaves midtones below its knee alone");
+        const float middle=Encode(18,pq);
+        const Pixel middleScene{middle,middle,middle,1};
+        const auto middleAdjusted=render.Draw(sceneShader.Get(),{0,0,0,0},middleScene,1,1,0,32,.5f);
+        Check(std::abs(middleAdjusted[0]-Encode(32,pq))<.002f,"middle gray reaches its calibration target");
+        const Pixel blackScene{Encode(0,pq),Encode(0,pq),Encode(0,pq),1};
+        const auto raisedBlack=render.Draw(sceneShader.Get(),{0,0,0,0},blackScene,1,1,0,18,.5f);
+        Check(std::abs(raisedBlack[0]-Encode(.5,pq))<.002f,"scene black reaches its calibration floor");
         const auto exposedWhite=render.Draw(sceneShader.Get(),{255,255,255,255},scene,1,2.f,100);
         Check(std::abs(exposedWhite[0]-Encode(white,pq))<.002f,"scene exposure preserves opaque UI white");
         const auto first=render.Draw(shader.Get(),{255,255,255,255},scene,1);

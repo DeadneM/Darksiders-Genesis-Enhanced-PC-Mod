@@ -7106,3 +7106,7 @@ Chez nous, l’aperçu retire la scène et le voile subsiste. Avant toute nouvel
 # V1.199
 
 [Limitation du pic de scene HDR](V1_199_HDR_LIVE_SCENE_PEAK.md).
+
+# V1.200
+
+[Calibration HDR de la scène](V1_200_HDR_SCENE_CALIBRATION.md).

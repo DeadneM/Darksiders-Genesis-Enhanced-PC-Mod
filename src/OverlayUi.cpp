@@ -223,14 +223,16 @@ void DrawHdr(Context& c){
             changed|=NumberRow("Scene exposure (EV)","HDRExposure",&output.sceneExposure,
                 -2,2,0,"%.2f EV","%.3f");
             bool limitPeak=output.scenePeak>0;
-            if(ImGui::Checkbox("Limit scene peak brightness",&limitPeak)){
+            if(ImGui::Checkbox("Limit HDR peak white",&limitPeak)){
                 output.scenePeak=limitPeak?1000.f:0.f;
                 changed=true;
             }
             if(limitPeak)
-                changed|=NumberRow("Scene peak brightness","HDRScenePeak",&output.scenePeak,
+                changed|=NumberRow(HDR peak white","HDRScenePeak",&output.scenePeak,
                     100,4000,1000,"%.0f nits","%.0f");
             ImGui::EndDisabled();
+            changed|=NumberRow("Middle gray","HDRSceneGray",&output.sceneGray,4,50,18,"%.1f nits","%.2f");
+            changed|=NumberRow("Black level","HDRSceneBlack",&output.sceneBlack,0,2,0,"%.2f nits","%.3f");
             HelpText("Changes the HDR scene live. The menus and HUD keep their reference white.");
             ImGui::Unindent();
         }
