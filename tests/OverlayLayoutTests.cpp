@@ -1,6 +1,7 @@
 #include "OverlayLayout.h"
 #include "MenuFontScope.h"
 #include "HdrOverlayColor.h"
+#include "HdrCalibrationUi.h"
 #include <array>
 #include <iostream>
 #include <stdexcept>
@@ -22,6 +23,18 @@ FrameResult Frame(float width,float font,float& value,int& choice){
         const char* choices[]={"Native","Alternative"};
         dg::overlay::layout::Choice("Selection##test",&choice,choices,2);
         Check(ImGui::GetItemRectMax().x<=right+.5f,"choice control fits at every width");
+        dg::hdr::Settings hdr;
+        hdr.mode=2;
+        hdr.uiBrightness=dg::hdr::DefaultUiGain;
+        hdr.scenePeak=width>=990?1000.f:0.f;
+        const auto top=ImGui::GetCursorPosY();
+        Check(!dg::overlay::hdr_calibration::DrawLevels(hdr,true,true),"displaying HDR controls never changes a setting");
+        Check(hdr.scenePeak==(width>=990?1000.f:0.f)&&hdr.uiBrightness==dg::hdr::DefaultUiGain,
+            "peak limit and saved UI brightness survive layout changes");
+        Check(ImGui::GetItemRectMax().x<=right+.5f,"compact HDR controls fit at every width");
+        if(width>=990&&font<=20.f)
+            Check(ImGui::GetCursorPosY()-top<=4*ImGui::GetFrameHeightWithSpacing()+4,
+                "four HDR levels fit on four lines at regular menu sizes");
         dg::overlay::layout::HelpText("A concise first sentence. A longer explanation remains in hover help without adding another permanent paragraph.");
         Check(!dg::overlay::layout::Group("Unopened section"),"groups retain closed-by-default behavior");
         dg::overlay::layout::Button("Save");

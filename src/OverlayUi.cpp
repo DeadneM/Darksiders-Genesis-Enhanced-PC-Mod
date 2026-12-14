@@ -30,6 +30,7 @@
 #include "UpdateNoticeUi.h"
 #include "BuildInfo.h"
 #include "HdrGameUiFeature.h"
+#include "HdrCalibrationUi.h"
 #include "HealthFeature.h"
 #include "GlideFeature.h"
 #include "GrappleRangeFeature.h"
@@ -207,52 +208,28 @@ void DrawHdr(Context& c){
     int mode=output.mode+1;
     bool changed=Choice("Output profile",&mode,hdrModes,IM_ARRAYSIZE(hdrModes));
     if(changed)output.mode=mode-1;
-    if(c.hdrActiveMode>0){
-        ImGui::TextWrapped("Active: %s | %s",hdrModes[c.hdrActiveMode+1],
-            hdr::PQ(c.hdrActiveMode)?"BT.2020 / PQ":"Linear Rec.709");
-    }else if(status.startup.mode>0)ImGui::TextWrapped("HDR output unconfirmed. See Diagnostics.");
     const bool live=c.hdrLiveControls&&hdr::SameManagedSurface(output,status.startup);
-    if(status.checked&&hdr::NeedsRestart(output,status.startup,c.hdrLiveControls))
-        ImGui::TextColored(ImVec4(1.f,.82f,.47f,1.f),"Restart to change the output setup.");
-    else if(live&&output.mode!=c.hdrActiveMode)ImGui::TextDisabled("Applying the requested HDR curve...");
-
+    const bool restart=status.checked&&hdr::NeedsRestart(output,status.startup,c.hdrLiveControls);
+    const bool uiReady=c.hdrActiveMode>0&&hdr::game_ui::used.load(std::memory_order_relaxed);
+    const bool sceneReady=uiReady&&hdr::game_ui::sceneReady.load(std::memory_order_acquire);
+    if(restart)ImGui::TextColored(ImVec4(1.f,.82f,.47f,1.f),"Restart to switch output formats.");
+    else if(status.startup.mode>0&&c.hdrActiveMode<=0)ImGui::TextDisabled("HDR output unconfirmed. See display info.");
+    else if(live&&output.mode!=c.hdrActiveMode)ImGui::TextDisabled("Applying HDR profile...");
+    else if(output.mode>0&&!sceneReady)ImGui::TextDisabled("Waiting for HDR calibration.");
     if(output.mode>0){
-        if(layout::Group("Scene")){
-            ImGui::Indent();
-            ImGui::BeginDisabled(!hdr::game_ui::sceneReady.load(std::memory_order_acquire));
-            changed|=NumberRow("Scene exposure (EV)","HDRExposure",&output.sceneExposure,
-                -2,2,0,"%.2f EV","%.3f");
-            bool limitPeak=output.scenePeak>0;
-            if(ImGui::Checkbox("Limit HDR peak white",&limitPeak)){
-                output.scenePeak=limitPeak?1000.f:0.f;
-                changed=true;
-            }
-            if(limitPeak)
-                changed|=NumberRow("HDR peak white","HDRScenePeak",&output.scenePeak,
-                    100,4000,1000,"%.0f nits","%.0f");
-            ImGui::EndDisabled();
-            changed|=NumberRow("Middle gray","HDRSceneGray",&output.sceneGray,4,50,18,"%.1f nits","%.2f");
-            changed|=NumberRow("Black level","HDRSceneBlack",&output.sceneBlack,0,2,0,"%.2f nits","%.3f");
-            HelpText("Changes the HDR scene live. The menus and HUD keep their reference white.");
-            ImGui::Unindent();
-        }
-        if(layout::Group("Interface")){
-            if(ImGui::IsItemToggledOpen()&&c.queryHdrStatus)status=c.queryHdrStatus();
-            ImGui::Indent();
-            if(!status.calibratedGameUi)
-                ImGui::TextDisabled("Waiting for the game's HDR compositor.");
-            float white=hdr::Normalize(output).uiBrightness*hdr::UiWhiteNits;
-            if(NumberRow("Game UI reference white","HDRUIWhite",&white,1,hdr::MaxUiWhiteNits,
-                hdr::DefaultUiWhiteNits,"%.0f nits","%.0f")){
-                output.uiBrightness=white/hdr::UiWhiteNits;
-                changed=true;
-            }
-            HelpText("Changes white in the game menus and HUD live.");
-            ImGui::Unindent();
-        }
+        changed|=hdr_calibration::DrawLevels(output,sceneReady,uiReady);
     }
-    if(layout::Group("Diagnostics")){
+    if(layout::Group(output.mode>0?"Exposure & display info###HDRDetails":"Display info###HDRDetails")){
+        if(ImGui::IsItemToggledOpen()&&c.queryHdrStatus)status=c.queryHdrStatus();
         ImGui::Indent();
+        if(output.mode>0){
+            ImGui::BeginDisabled(!sceneReady);
+            changed|=hdr_calibration::Slider("Exposure","HDRExposure",output.sceneExposure,-2,2,0,
+                "%.2f EV","Adjusts the entire scene. +1 EV doubles its brightness.");
+            ImGui::EndDisabled();
+        }
+        if(c.hdrActiveMode>0)ImGui::TextWrapped("Active: %s | %s",hdrModes[c.hdrActiveMode+1],
+            hdr::PQ(c.hdrActiveMode)?"BT.2020 / PQ":"Linear Rec.709");
         if(layout::Button("Refresh display status")&&c.queryHdrStatus)status=c.queryHdrStatus();
         DrawHdrDiagnostics(status);
         ImGui::Unindent();

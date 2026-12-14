@@ -2,7 +2,7 @@
 #include "HdrShaderColor.h"
 
 namespace dg::hdr::game_ui {
-inline HRESULT Compile(bool pq,ID3DBlob** bytecode,bool decodeUi=false,bool adjustScene=false){
+inline HRESULT Compile(bool pq,ID3DBlob** bytecode,bool decodeUi=false,bool adjustScene=false,bool pauseExit=false){
     // The game binds a BGRA8 UNORM view for UITargetRT. This blend
     // expects linear premultiplied RGB. HDRSourceRT matches the output.
     // The native UILevel binding is b0 + 0xAC in both permutations.
@@ -12,6 +12,28 @@ Texture2D hdrScene : register(t1);
 SamplerState uiSampler : register(s0);
 SamplerState sceneSampler : register(s1);
 cbuffer UiGlobals : register(b0) { float uiLevel : packoffset(c10.w); };
+#if DGE_PAUSE_EXIT
+// A fading Slate backdrop may still carry coverage after its content is
+// gone. Require a broad, nearly black, flat area in the UI texture alone.
+bool BlackMatte(float4 c){
+    return all(c.rgb<=(4.0*c.a+0.5)/255.0);
+}
+float4 ReleasePauseMatte(float2 uv,float4 ui){
+    // Sample inward to cover the edges of a panel without fixing its size
+    // or cutting a hole in narrow outlines and small HUD symbols.
+    const float2 offset=float2(uv.x<0.5?0.06:-0.06,uv.y<0.5?0.09:-0.09);
+    const float4 across=uiLayer.SampleLevel(uiSampler,uv+float2(offset.x,0),0);
+    const float4 along=uiLayer.SampleLevel(uiSampler,uv+float2(0,offset.y),0);
+    const float epsilon=2.0/255.0;
+    const bool flat=BlackMatte(across)&&BlackMatte(along)&&
+        max(abs(across.a-ui.a),abs(along.a-ui.a))<=epsilon;
+    // Keep a common screen fade, including a full black loading frame.
+    const float4 left=uiLayer.SampleLevel(uiSampler,float2(0.02,0.5),0);
+    const float4 right=uiLayer.SampleLevel(uiSampler,float2(0.98,0.5),0);
+    const float4 backdrop=left.a<right.a?left:right;
+    return flat&&BlackMatte(backdrop)&&backdrop.a+epsilon<ui.a?backdrop:ui;
+}
+#endif
 #if DGE_ADJUST_SCENE
 cbuffer SceneGlobals : register(b1) { float sceneGain; float scenePeak; float sceneGray; float sceneBlack; };
 
@@ -43,7 +65,11 @@ float3 LimitHighlights(float3 nits){
 #endif
 float4 main(float2 uv : TEXCOORD0) : SV_Target {
     const float4 scene=hdrScene.Sample(sceneSampler,uv);
-    const float4 ui=uiLayer.Sample(uiSampler,uv);
+    float4 ui=uiLayer.Sample(uiSampler,uv);
+#if DGE_PAUSE_EXIT
+    [branch] if(ui.a>0.0&&BlackMatte(ui)) ui=ReleasePauseMatte(uv,ui);
+    if(ui.a<=0.0&&sceneGain==1.0&&scenePeak==0.0&&sceneGray==18.0&&sceneBlack==0.0) return scene;
+#endif
 #if DGE_ADJUST_SCENE
     const float gain=sceneGain;
 #else
@@ -55,7 +81,7 @@ float4 main(float2 uv : TEXCOORD0) : SV_Target {
     float3 uiLinear=ui.rgb;
 #if DGE_DECODE_UI
     // Decode the straight color and restore its original coverage.
-    const float3 straight=saturate(ui.rgb/coverage);
+    const float3 straight=saturate(ui.rgb/max(coverage,1e-8));
     uiLinear=coverage*lerp(straight/12.92,pow((straight+0.055)/1.055,2.4),step(0.04045,straight));
 #endif
     const float white=clamp(UI_WHITE_NITS*uiLevel,1.0,UI_MAX_WHITE_NITS);
@@ -76,7 +102,8 @@ float4 main(float2 uv : TEXCOORD0) : SV_Target {
 }
 )HLSL";
     const std::string shader=std::string(decodeUi?"#define DGE_DECODE_UI 1\n":"#define DGE_DECODE_UI 0\n")+
-        (adjustScene?"#define DGE_ADJUST_SCENE 1\n":"#define DGE_ADJUST_SCENE 0\n")+source;
+        (adjustScene?"#define DGE_ADJUST_SCENE 1\n":"#define DGE_ADJUST_SCENE 0\n")+
+        (pauseExit&&adjustScene?"#define DGE_PAUSE_EXIT 1\n":"#define DGE_PAUSE_EXIT 0\n")+source;
     return CompileColorShader(shader,pq,"DGE HDR game interface",bytecode);
 }
 }

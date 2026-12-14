@@ -1,3 +1,7 @@
+# V1.201 — menus HDR
+
+V1.200 validée pour le rendu HDR, avec un défaut à la fermeture des menus du jeu. V1.201 reste expérimentale. [Périmètre et retour arrière](V1_201_HDR_MENU_EXIT.md).
+
 # V1.200 — calibration HDR de la scène
 
 **Expérimentale.** [Procédure et critères](V1_200_HDR_SCENE_CALIBRATION.md).

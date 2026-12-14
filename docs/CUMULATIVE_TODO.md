@@ -1,3 +1,8 @@
+## V1.201 — menus HDR
+
+- [x] Rendu HDR de V1.200 confirmé par le joueur.
+- [ ] Valider la disparition du fond noir sans altération du HUD, des fondus ou des réglages sauvegardés. [Procédure](V1_201_HDR_MENU_EXIT.md).
+
 ## V1.168 — VALIDÉE, promotion main et release
 
 Validation globale de l’utilisateur enregistrée. Build Windows Release existante réutilisée à l’identique : 85/85 tests, TAA/netteté désormais validés en jeu. Publication stable sans recompilation ni remplacement des fichiers installés. [Périmètre et empreinte](V1_168_MAIN_RELEASE.md).

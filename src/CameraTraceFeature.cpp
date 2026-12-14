@@ -1,4 +1,5 @@
 #include "CameraTraceFeature.h"
+#include "HdrPauseExit.h"
 #include "LocalPlayerOwnership.h"
 #include "CoopCameraFeature.h"
 #include "ExecutionCameraFeature.h"
@@ -223,6 +224,8 @@ void HookView(void* camera, float dt, void* outView) {
     const uint32_t liveGeneration=settings.tpsActorGeneration.load();
     const bool nativeCinema=dg::native_tps::CinematicActive();
     const bool nativePause=dg::native_tps::IsWorldPaused(camera);
+    if(dg::hdr::game_ui::transportActive.load(std::memory_order_relaxed))
+        dg::hdr::game_ui::pauseExit.Observe(nativePause,now);
     const auto wheelTick=settings.tpsAbilityWheelTick.load();
     const bool wheelInput=settings.tpsAbilityWheelHeld.load()&&wheelTick&&
         now>=wheelTick&&now-wheelTick<250ull;

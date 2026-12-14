@@ -1,3 +1,7 @@
+# V1.201 — menus HDR
+
+**EXPÉRIMENTAL.** Graphics → HDR regroupe le pic blanc, le gris moyen, le noir et le blanc de l’interface. Un correctif cible le rectangle noir après la pause. [Réglages et test](docs/V1_201_HDR_MENU_EXIT.md).
+
 # V1.200 — calibration HDR de la scène
 
 **Expérimentale.** [Procédure et critères](docs/V1_200_HDR_SCENE_CALIBRATION.md).

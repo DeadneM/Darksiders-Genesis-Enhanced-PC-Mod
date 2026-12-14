@@ -1,4 +1,5 @@
 #include "HdrGameUiShader.h"
+#include "HdrPauseExit.h"
 #include <d3d11.h>
 #include <wrl/client.h>
 #include <array>
@@ -10,6 +11,9 @@
 namespace {
 using Microsoft::WRL::ComPtr;
 using Pixel=std::array<float,4>;
+using UiPixel=std::array<unsigned char,4>;
+constexpr UINT Side=33;
+using UiGrid=std::array<UiPixel,Side*Side>;
 
 void Check(bool ok,const char* reason){
     if(!ok)throw std::runtime_error(reason);
@@ -30,9 +34,10 @@ class RenderFixture {
     ComPtr<ID3D11RenderTargetView> target;
     ComPtr<ID3D11SamplerState> sampler;
 
-    ComPtr<ID3D11Texture2D> MakeTexture(DXGI_FORMAT format,UINT bind,const void* pixels=nullptr,UINT stride=0,bool readback=false){
+    ComPtr<ID3D11Texture2D> MakeTexture(DXGI_FORMAT format,UINT bind,const void* pixels=nullptr,UINT stride=0,bool readback=false,UINT side=1){
         D3D11_TEXTURE2D_DESC d{};
-        d.Width=d.Height=d.MipLevels=d.ArraySize=1;
+        d.Width=d.Height=side;
+        d.MipLevels=d.ArraySize=1;
         d.Format=format;
         d.SampleDesc.Count=1;
         d.BindFlags=bind;
@@ -79,19 +84,20 @@ Pixel main(uint index:SV_VertexID) {
         context->RSSetState(state.Get());
     }
 
-    ComPtr<ID3D11PixelShader> CreatePixelShader(bool pq,bool decodeUi=false,bool adjustScene=false){
+    ComPtr<ID3D11PixelShader> CreatePixelShader(bool pq,bool decodeUi=false,bool adjustScene=false,bool pauseExit=false){
         ComPtr<ID3DBlob> code;
-        Check(SUCCEEDED(dg::hdr::game_ui::Compile(pq,&code,decodeUi,adjustScene)),"compile game interface pixel shader");
+        Check(SUCCEEDED(dg::hdr::game_ui::Compile(pq,&code,decodeUi,adjustScene,pauseExit)),"compile game interface pixel shader");
         ComPtr<ID3D11PixelShader> shader;
         Check(SUCCEEDED(device->CreatePixelShader(code->GetBufferPointer(),code->GetBufferSize(),nullptr,&shader)),
             "create game interface pixel shader");
         return shader;
     }
 
-    Pixel Draw(ID3D11PixelShader* shader,const std::array<unsigned char,4>& ui,const Pixel& scene,float level,float sceneGain=1,float scenePeak=0,float gray=18,float black=0){
+    Pixel Draw(ID3D11PixelShader* shader,const UiPixel& ui,const Pixel& scene,float level,float sceneGain=1,float scenePeak=0,float gray=18,float black=0,const UiGrid* grid=nullptr){
         // The game exposes Slate's UI target through a BGRA8 UNORM view.
         const std::array<unsigned char,4> bgra{ui[2],ui[1],ui[0],ui[3]};
-        const auto layer=MakeTexture(DXGI_FORMAT_B8G8R8A8_UNORM,D3D11_BIND_SHADER_RESOURCE,bgra.data(),4);
+        const auto layer=grid?MakeTexture(DXGI_FORMAT_B8G8R8A8_UNORM,D3D11_BIND_SHADER_RESOURCE,grid->data(),4*Side,false,Side):
+            MakeTexture(DXGI_FORMAT_B8G8R8A8_UNORM,D3D11_BIND_SHADER_RESOURCE,bgra.data(),4);
         const auto source=MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT,D3D11_BIND_SHADER_RESOURCE,scene.data(),16);
         ComPtr<ID3D11ShaderResourceView> uiView,sceneView;
         Check(SUCCEEDED(device->CreateShaderResourceView(layer.Get(),nullptr,&uiView))&&
@@ -138,6 +144,21 @@ Pixel main(uint index:SV_VertexID) {
 };
 
 void Run(){
+    dg::hdr::game_ui::PauseExit exitWindow;
+    exitWindow.Observe(false,100);
+    Check(!exitWindow.Active(100),"normal gameplay has no pause cleanup");
+    exitWindow.Observe(true,150);
+    Check(!exitWindow.Active(160),"the open menu remains intact");
+    exitWindow.Observe(false,200);
+    exitWindow.Observe(false,220);
+    Check(exitWindow.Active(220)&&!exitWindow.Active(200+exitWindow.DurationMs),"one bounded window per unpause");
+    exitWindow.Observe(true,700);
+    exitWindow.Observe(false,800);
+    exitWindow.Observe(true,810);
+    Check(!exitWindow.Active(810),"reopening the menu cancels cleanup immediately");
+    exitWindow.Observe(false,830);
+    exitWindow.Reset();
+    Check(!exitWindow.Active(831),"resetting the HDR surface cancels pending cleanup");
     RenderFixture render;
     for(bool pq:{false,true}){
         auto shader=render.CreatePixelShader(pq);
@@ -156,6 +177,34 @@ void Run(){
         const auto brightest=render.Draw(decode.Get(),{255,255,255,255},scene,dg::hdr::MaxUiGain);
         Check(std::abs(brightest[0]-Encode(2000,pq))<.003f,"UI white reaches 2000 nits");
         auto sceneShader=render.CreatePixelShader(pq,true,true);
+        auto exitShader=render.CreatePixelShader(pq,true,true,true);
+        UiGrid layer{};
+        const UiPixel matte{0,0,0,192};
+        const auto drawGrid=[&](ID3D11PixelShader* ps,float gain=1.f){
+            return render.Draw(ps,{},scene,1,gain,0,18,0,&layer);
+        };
+        const auto drawPanel=[&](){
+            for(UINT row=0;row<Side;++row)for(UINT col=11;col<=21;++col)
+                layer[row*Side+col]=matte;
+        };
+        drawPanel();
+        Check(drawGrid(exitShader.Get())==scene,"exit restores the scene underneath a localized black panel");
+        Check(std::abs(drawGrid(exitShader.Get(),2)[0]-Encode(400,pq))<.002f,"cleanup retains live exposure");
+        Check(std::abs(drawGrid(sceneShader.Get())[0]-Encode(200.0*63/255,pq))<.002f,"open menu keeps its black panel");
+        layer.fill({0,0,0,64});
+        drawPanel();
+        Check(std::abs(drawGrid(exitShader.Get())[0]-Encode(200.0*191/255,pq))<.002f,"keep the shared screen fade underneath the panel");
+        layer.fill(matte);
+        Check(drawGrid(exitShader.Get())==drawGrid(sceneShader.Get()),"a full-screen dark fade remains intact");
+        layer.fill({0,0,0,255});
+        Check(drawGrid(exitShader.Get())==drawGrid(sceneShader.Get()),"a black loading frame remains intact");
+        layer.fill({});
+        layer[layer.size()/2]=matte;
+        Check(drawGrid(exitShader.Get())==drawGrid(sceneShader.Get()),"a small dark HUD element remains intact");
+        drawPanel();
+        layer[layer.size()/2]={0,32,220,255};
+        Check(drawGrid(exitShader.Get())==drawGrid(sceneShader.Get()),"colored UI over the panel remains intact");
+        Check(render.Draw(exitShader.Get(),{24,16,80,0},scene,1)==scene,"zero coverage ignores stale color");
         const auto dim=render.Draw(sceneShader.Get(),{0,0,0,0},scene,1,.5f);
         const auto bright=render.Draw(sceneShader.Get(),{0,0,0,0},scene,1,2.f);
         Check(std::abs(dim[0]-Encode(100,pq))<.002f&&std::abs(bright[0]-Encode(400,pq))<.002f,

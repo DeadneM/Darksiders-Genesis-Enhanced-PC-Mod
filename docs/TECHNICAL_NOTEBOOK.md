@@ -7110,3 +7110,7 @@ Chez nous, l’aperçu retire la scène et le voile subsiste. Avant toute nouvel
 # V1.200
 
 [Calibration HDR de la scène](V1_200_HDR_SCENE_CALIBRATION.md).
+
+# V1.201
+
+[Panneau HDR compact et traitement de la couche Slate à la sortie de pause](V1_201_HDR_MENU_EXIT.md). Rendu V1.200 confirmé par le joueur. La persistance transitoire du fond reste à tester sur la nouvelle build.

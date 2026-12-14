@@ -1,3 +1,7 @@
+# V1.201 — menus HDR
+
+Vérifier la reprise après la pause et les cœurs, la réouverture immédiate et les fondus. [Test V1.201](V1_201_HDR_MENU_EXIT.md).
+
 # V1.200 — calibration HDR de la scène
 
 **Expérimentale.** [Procédure et critères](V1_200_HDR_SCENE_CALIBRATION.md).

@@ -1,5 +1,6 @@
 #pragma once
 #include "HdrGameUiShader.h"
+#include "HdrPauseExit.h"
 #include "RuntimeSettings.h"
 #include "AimShaderCatalog.h"
 #include <d3d11.h>
@@ -12,10 +13,10 @@ using SetFn=void(STDMETHODCALLTYPE*)(ID3D11DeviceContext*,ID3D11PixelShader*,ID3
 using LogFn=void(*)(const char*,...);
 
 inline bool pqProfile=false;
-inline std::atomic_bool configured{false},transportActive{false},used{false};
+inline std::atomic_bool configured{false},used{false};
 inline std::atomic<ID3D11PixelShader*> nativeShader{nullptr};
 inline ID3D11PixelShader* correctedShader=nullptr;
-inline Microsoft::WRL::ComPtr<ID3D11PixelShader> sceneShader;
+inline Microsoft::WRL::ComPtr<ID3D11PixelShader> sceneShader,pauseExitShader;
 inline Microsoft::WRL::ComPtr<ID3D11Buffer> sceneConstants;
 struct SceneLevels {float gain=1,peak=0,gray=18,black=0; bool operator==(const SceneLevels&) const=default;};
 inline std::atomic<SceneLevels> sceneLevels{SceneLevels{}};
@@ -51,6 +52,12 @@ inline void Observe(ID3D11Device* device,const void* code,size_t length,
                 desc.ByteWidth=16;
                 desc.BindFlags=D3D11_BIND_CONSTANT_BUFFER;
                 sceneReady.store(SUCCEEDED(device->CreateBuffer(&desc,nullptr,sceneConstants.GetAddressOf())),std::memory_order_release);
+                // Optional variant, using the same two input views and calibration constants.
+                Microsoft::WRL::ComPtr<ID3DBlob> exitCode;
+                if(sceneReady.load(std::memory_order_relaxed)&&
+                   SUCCEEDED(Compile(pqProfile,exitCode.GetAddressOf(),true,true,true)))
+                    create(device,exitCode->GetBufferPointer(),exitCode->GetBufferSize(),nullptr,pauseExitShader.GetAddressOf());
+                if(log)log("HDR pause menu cleanup ready=%d",pauseExitShader?1:0);
             }
             shader->AddRef();
             nativeShader.store(shader,std::memory_order_release);
@@ -106,9 +113,13 @@ inline void InspectInputs(ID3D11DeviceContext* context,LogFn log){
 
 template<class Draw>
 inline void DrawWithSceneExposure(ID3D11DeviceContext* context,SetFn set,Draw draw){
+    if(!context||context!=correctedContext||!set||!sceneReady.load(std::memory_order_acquire)||
+       !transportActive.load(std::memory_order_relaxed)){
+        draw();return;
+    }
+    const bool leavingPause=pauseExit.Active(GetTickCount64());
     const auto levels=sceneLevels.load(std::memory_order_relaxed);
-    if(levels==SceneLevels{}||!context||context!=correctedContext||!set||
-       !sceneReady.load(std::memory_order_acquire)||!transportActive.load(std::memory_order_relaxed)||
+    if((!leavingPause&&levels==SceneLevels{})||
        context->GetType()!=D3D11_DEVICE_CONTEXT_IMMEDIATE){
         draw();return;
     }
@@ -118,7 +129,8 @@ inline void DrawWithSceneExposure(ID3D11DeviceContext* context,SetFn set,Draw dr
     context->PSGetShader(bound.GetAddressOf(),nullptr,nullptr);
     AcquireSRWLockShared(&createLock);
     if(bound&&bound.Get()==correctedShader){
-        shader=sceneShader;
+        if(leavingPause&&pauseExitShader)shader=pauseExitShader;
+        else if(levels!=SceneLevels{})shader=sceneShader;
         constants=sceneConstants;
     }
     ReleaseSRWLockShared(&createLock);
@@ -143,6 +155,7 @@ inline void DrawWithSceneExposure(ID3D11DeviceContext* context,SetFn set,Draw dr
 inline void Shutdown(LogFn log){
     const bool requested=configured.exchange(false,std::memory_order_acq_rel);
     transportActive.store(false,std::memory_order_release);
+    pauseExit.Reset();
     AcquireSRWLockExclusive(&createLock);
     if(log&&requested)log("HDR game UI: prepared=%d bound=%d",
         correctedShader?1:0,used.load(std::memory_order_relaxed)?1:0);
@@ -150,6 +163,7 @@ inline void Shutdown(LogFn log){
     if(correctedShader){correctedShader->Release();correctedShader=nullptr;}
     sceneReady.store(false,std::memory_order_release);
     sceneShader.Reset();
+    pauseExitShader.Reset();
     sceneConstants.Reset();
 
     inputContext=nullptr;

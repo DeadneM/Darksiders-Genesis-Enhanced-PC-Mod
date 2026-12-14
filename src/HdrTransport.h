@@ -33,6 +33,7 @@ inline bool ModHdrActive(IDXGISwapChain* chain){
 inline void MarkHdrSurface(bool active){
     engine_profile::liveSurfaceActive.store(active,std::memory_order_release);
     game_ui::transportActive.store(active,std::memory_order_release);
+    if(!active)game_ui::pauseExit.Reset();
 }
 inline void InvalidateTransport(){
     MarkHdrSurface(false);
