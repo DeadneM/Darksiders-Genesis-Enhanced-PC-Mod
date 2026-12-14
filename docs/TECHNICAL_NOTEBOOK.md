@@ -7114,3 +7114,7 @@ Chez nous, l’aperçu retire la scène et le voile subsiste. Avant toute nouvel
 # V1.201
 
 [Panneau HDR compact et traitement de la couche Slate à la sortie de pause](V1_201_HDR_MENU_EXIT.md). Rendu V1.200 confirmé par le joueur. La persistance transitoire du fond reste à tester sur la nouvelle build.
+
+# V1.202
+
+Le journal V1.201 montre une présentation classique malgré le passage au tampon RGB10A2. Le rendu HDR et la correction de pause sont restés inactifs. La relance n’a pas rétabli l’image chez le joueur. [Synchronisation expérimentale au premier appel DXGI et critères de vérification](V1_202_HDR10_STARTUP.md).

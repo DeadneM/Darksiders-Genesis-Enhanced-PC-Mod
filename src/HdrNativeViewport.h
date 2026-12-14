@@ -54,7 +54,8 @@ inline bool SelectViewportFormat(){
        !formatSelected.load(std::memory_order_acquire)&&D3D11ViewportRhi()){
         const auto prior=_InterlockedCompareExchange(hdrFormat,RGB10A2,FloatRGBA);
         if((prior==FloatRGBA||prior==RGB10A2)&&!formatSelected.exchange(true)&&logger)
-            logger("HDR10: selected native RGB10A2 at the DX11 scene viewport");
+            logger(caller==base+0x145D240?"HDR10: selected native RGB10A2 during viewport creation":
+                "HDR10: selected native RGB10A2 during viewport update");
     }
     return enabled;
 }

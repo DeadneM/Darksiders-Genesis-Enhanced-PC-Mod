@@ -213,6 +213,8 @@ void DrawHdr(Context& c){
     const bool uiReady=c.hdrActiveMode>0&&hdr::game_ui::used.load(std::memory_order_relaxed);
     const bool sceneReady=uiReady&&hdr::game_ui::sceneReady.load(std::memory_order_acquire);
     if(restart)ImGui::TextColored(ImVec4(1.f,.82f,.47f,1.f),"Restart to switch output formats.");
+    else if(c.hdrActiveMode<=0&&status.presentationMismatch)
+        ImGui::TextColored(ImVec4(1.f,.82f,.47f,1.f),"HDR10 inactive. The game started without flip presentation.");
     else if(status.startup.mode>0&&c.hdrActiveMode<=0)ImGui::TextDisabled("HDR output unconfirmed. See display info.");
     else if(live&&output.mode!=c.hdrActiveMode)ImGui::TextDisabled("Applying HDR profile...");
     else if(output.mode>0&&!sceneReady)ImGui::TextDisabled("Waiting for HDR calibration.");

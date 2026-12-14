@@ -1,3 +1,8 @@
+## V1.202 — démarrage HDR10
+
+- [x] Identifier dans le journal V1.201 le refus de la présentation HDR10 malgré le tampon RGB10A2.
+- [ ] Confirmer dans V1.202 que le jeu démarre en HDR10 avec les réglages existants, puis vérifier le retour de pause et des cœurs. [Procédure](V1_202_HDR10_STARTUP.md).
+
 ## V1.201 — menus HDR
 
 - [x] Rendu HDR de V1.200 confirmé par le joueur.

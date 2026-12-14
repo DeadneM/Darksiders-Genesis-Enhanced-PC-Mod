@@ -7,11 +7,13 @@
 #include <limits>
 #include <climits>
 #include <initializer_list>
+#include "HdrStartup.h"
 
 static HMODULE g_self = nullptr;
 static HMODULE g_realDxgi = nullptr;
 static INIT_ONCE g_dxgiOnce = INIT_ONCE_STATIC_INIT;
 static INIT_ONCE g_asiOnce = INIT_ONCE_STATIC_INIT;
+static dg::hdr::startup::ViewportSetup g_hdrViewportSetup;
 static std::atomic_bool g_loaderLogInitialized{false};
 
 // V0.51: V0.49 known-working StartupMovies diagnostic restored.
@@ -527,7 +529,7 @@ static HMODULE RealDxgi() {
     return g_realDxgi;
 }
 
-static BOOL CALLBACK LoadAsiPlugins(PINIT_ONCE, PVOID, PVOID*) {
+static BOOL CALLBACK LoadAsiPlugins(PINIT_ONCE, PVOID initialMode, PVOID*) {
     LogLoader(L"V0.52: DXGI proxy and unified Mod.log active");
     wchar_t modulePath[MAX_PATH]{};
     if (!g_self ||
@@ -568,12 +570,23 @@ static BOOL CALLBACK LoadAsiPlugins(PINIT_ONCE, PVOID, PVOID*) {
         wchar_t asiPath[MAX_PATH]{};
         lstrcpyW(asiPath, modulePath);
         lstrcatW(asiPath, fd.cFileName);
+        const bool loadingMod=initialMode&&_wcsicmp(fd.cFileName,L"DarksidersGenesisMod.asi")==0&&
+            !GetModuleHandleW(fd.cFileName);
         SetLastError(ERROR_SUCCESS);
         StartupTimeline(L"ASI_LOADLIBRARY_BEGIN");
         HMODULE asiModule = LoadLibraryW(asiPath);
         // Logging opens/writes a file and can replace the Windows error.
         const DWORD loadError = asiModule ? ERROR_SUCCESS : GetLastError();
         StartupTimeline(L"ASI_LOADLIBRARY_RETURN",asiModule?1u:0u);
+        if(loadingMod&&asiModule){
+            constexpr wchar_t iniName[]=L"DarksidersGenesisMod.ini";
+            wchar_t iniPath[MAX_PATH]{};
+            if(wcslen(modulePath)+_countof(iniName)<=_countof(iniPath)){
+                wcscpy_s(iniPath,modulePath);
+                wcscat_s(iniPath,iniName);
+                *static_cast<int*>(initialMode)=int(GetPrivateProfileIntW(L"HDR",L"OutputMode",0,iniPath));
+            }
+        }
         wchar_t detail[600]{};
         swprintf_s(detail, L"ASI LoadLibrary: %s result=%p error=%lu",
             asiPath, asiModule, loadError);
@@ -589,12 +602,24 @@ static BOOL CALLBACK LoadAsiPlugins(PINIT_ONCE, PVOID, PVOID*) {
 }
 
 static void EnsureAsisLoaded() {
+    // Each caller has its own mode. Only the original scan sets one, so
+    // later device probes (including the ASI worker's) never wait on it.
+    int initialMode=0;
     InitOnceExecuteOnce(
         &g_asiOnce,
         LoadAsiPlugins,
-        nullptr,
+        &initialMode,
         nullptr
     );
+    if(!dg::hdr::PQ(initialMode))return;
+    // Outside DllMain, LoadLibrary and the once callback. Do not wait for
+    // game readiness or DXGI activity, only for the existing viewport hooks.
+    const auto start=GetTickCount64();
+    const auto result=g_hdrViewportSetup.Await(initialMode);
+    using dg::hdr::startup::Result;
+    StartupTimeline(result==Result::Ready?L"HDR10_VIEWPORT_READY_BEFORE_FACTORY":
+        result==Result::TimedOut?L"HDR10_VIEWPORT_WAIT_TIMEOUT":L"HDR10_VIEWPORT_UNAVAILABLE",
+        static_cast<unsigned>(GetTickCount64()-start));
 }
 
 template <typename T>
@@ -609,7 +634,7 @@ static T Resolve(const char* name) {
     );
 }
 
-// Optional one-way, read-only ASI->DXGI milestone reporting.
+// Optional ASI->DXGI milestones. Older ASIs only report phase 5.
 extern "C" __declspec(dllexport)
 void WINAPI DGReportStartupPhase(unsigned phase,unsigned value){
     switch(phase){
@@ -617,7 +642,8 @@ void WINAPI DGReportStartupPhase(unsigned phase,unsigned value){
     case 2:StartupTimeline(L"INTRO_BOOT_CVAR_READY_VALUE",value);break;
     case 3:StartupTimeline(L"ASI_GAMEPLAY_HOOKS_READY",value);break;
     case 4:StartupTimeline(L"FIRST_GAME_D3D11_PRESENT",value);break;
-    case 5:StartupTimeline(L"GAME_EXE_VALIDATED",value);break;
+    case 5:g_hdrViewportSetup.Finish(false);StartupTimeline(L"GAME_EXE_VALIDATED",value);break;
+    case 6:g_hdrViewportSetup.Finish(value!=0);break;
     default:break;
     }
 }

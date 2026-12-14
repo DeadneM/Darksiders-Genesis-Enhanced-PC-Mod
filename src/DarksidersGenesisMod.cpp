@@ -3960,7 +3960,7 @@ HRESULT __stdcall HookPresent(IDXGISwapChain* swapChain, UINT syncInterval, UINT
             dg::build::Version,dg::hdr::engine_profile::startup.mode,output.format,engine.enabled,engine.outputDevice,engine.gamut,
             !output.engineMismatch&&!output.formatMismatch&&!output.presentationMismatch,output.applied,
             static_cast<unsigned long>(output.result),
-            output.hdrDisplay,output.renderBefore,output.renderAfter,output.swapEffect);
+            output.applied?int(output.hdrDisplay):-1,output.renderBefore,output.renderAfter,output.swapEffect);
     }
     dg::hdr::ServiceLiveOutput(swapChain,g_config.hdrOutput);
     ProcessCameraInput();
@@ -4504,6 +4504,7 @@ DWORD WINAPI MainThread(LPVOID) {
     if(dg::hdr::ManagedPq(g_config.hdrOutput)){
         const bool hdrViewport=dg::hdr::engine_profile::supported.load(std::memory_order_acquire)&&
             dg::hdr::viewport::Initialize(g_config.hdrOutput,g_targetValidation.exact,&FeatureLog);
+        ReportStartupPhase(6,hdrViewport?1u:0u);
         Log(hdrViewport?"HDR10: DX11 scene viewport hooks ready":"HDR10: DX11 scene viewport hooks unavailable");
     }
     if(g_config.hdrOutput.mode>0&&g_targetValidation.exact&&

@@ -1,3 +1,7 @@
+# V1.202 — démarrage HDR10
+
+**EXPÉRIMENTAL sur debug.** Le chargeur attend brièvement que le mod soit prêt pour la première fenêtre HDR10. Mettre à jour ensemble `dxgi.dll` et `DarksidersGenesisMod.asi` en gardant son INI. [Vérifier le démarrage et revenir à V1.200](docs/V1_202_HDR10_STARTUP.md).
+
 # V1.201 — menus HDR
 
 **EXPÉRIMENTAL.** Graphics → HDR regroupe le pic blanc, le gris moyen, le noir et le blanc de l’interface. Un correctif cible le rectangle noir après la pause. [Réglages et test](docs/V1_201_HDR_MENU_EXIT.md).

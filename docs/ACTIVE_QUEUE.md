@@ -1,3 +1,7 @@
+# V1.202 — démarrage HDR10
+
+Vérifier en priorité la sortie HDR10 dès le premier lancement avec les deux binaires à jour. Une fois la sortie active, reprendre le test du fond noir après pause. [Procédure](V1_202_HDR10_STARTUP.md).
+
 # V1.201 — menus HDR
 
 Vérifier la reprise après la pause et les cœurs, la réouverture immédiate et les fondus. [Test V1.201](V1_201_HDR_MENU_EXIT.md).
