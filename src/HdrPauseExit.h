@@ -11,16 +11,23 @@ class PauseExit {
     static constexpr uint64_t Paused=~uint64_t{0};
     std::atomic<uint64_t> state_{0};
 public:
-    static constexpr uint64_t DurationMs=350;
+    // The recorded layer outlives the visible menu by several hundred ms.
+    // Fade once, then keep the residual backdrop suppressed until Slate clears it.
+    static constexpr uint64_t FadeMs=160;
+    static constexpr uint64_t DurationMs=800;
 
     void Observe(bool paused,uint64_t now){
         const auto previous=state_.load(std::memory_order_relaxed);
         if(paused!=(previous==Paused))
             state_.store(paused?Paused:now+DurationMs,std::memory_order_release);
     }
-    bool Active(uint64_t now) const{
+    float Release(uint64_t now) const{
         const auto end=state_.load(std::memory_order_acquire);
-        return end!=Paused&&now<end&&end-now<=DurationMs;
+        if(end==Paused||now>=end||end-now>DurationMs)return 0.f;
+        const auto elapsed=DurationMs-(end-now);
+        if(elapsed>=FadeMs)return 1.f;
+        const float t=float(elapsed)/float(FadeMs);
+        return t*t*(3.f-2.f*t);
     }
     void Reset(){state_.store(0,std::memory_order_release);}
 };

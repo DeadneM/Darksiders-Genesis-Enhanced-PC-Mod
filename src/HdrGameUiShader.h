@@ -12,31 +12,39 @@ Texture2D hdrScene : register(t1);
 SamplerState uiSampler : register(s0);
 SamplerState sceneSampler : register(s1);
 cbuffer UiGlobals : register(b0) { float uiLevel : packoffset(c10.w); };
+#if DGE_ADJUST_SCENE
+cbuffer SceneGlobals : register(b1) {
+    float sceneGain; float scenePeak; float sceneGray; float sceneBlack;
 #if DGE_PAUSE_EXIT
-// A fading Slate backdrop may still carry coverage after its content is
-// gone. Require a broad, nearly black, flat area in the UI texture alone.
-bool BlackMatte(float4 c){
-    return all(c.rgb<=(4.0*c.a+0.5)/255.0);
+    float pauseRelease;
+#endif
+};
+#endif
+#if DGE_PAUSE_EXIT
+float CoverageAt(float2 uv){
+    return uiLayer.SampleLevel(uiSampler,uv,0).a;
 }
 float4 ReleasePauseMatte(float2 uv,float4 ui){
-    // Sample inward to cover the edges of a panel without fixing its size
-    // or cutting a hole in narrow outlines and small HUD symbols.
-    const float2 offset=float2(uv.x<0.5?0.06:-0.06,uv.y<0.5?0.09:-0.09);
-    const float4 across=uiLayer.SampleLevel(uiSampler,uv+float2(offset.x,0),0);
-    const float4 along=uiLayer.SampleLevel(uiSampler,uv+float2(0,offset.y),0);
-    const float epsilon=2.0/255.0;
-    const bool flat=BlackMatte(across)&&BlackMatte(along)&&
-        max(abs(across.a-ui.a),abs(along.a-ui.a))<=epsilon;
-    // Keep a common screen fade, including a full black loading frame.
-    const float4 left=uiLayer.SampleLevel(uiSampler,float2(0.02,0.5),0);
-    const float4 right=uiLayer.SampleLevel(uiSampler,float2(0.98,0.5),0);
+    // The menu art and glyphs fade to black before Slate drops their alpha.
+    // Detect a tall central layer by coverage, independent of the local art.
+    // Two outside samples preserve a shared screen fade and avoid the HUD.
+    const float4 left=uiLayer.SampleLevel(uiSampler,float2(0.04,0.36),0);
+    const float4 right=uiLayer.SampleLevel(uiSampler,float2(0.96,0.36),0);
     const float4 backdrop=left.a<right.a?left:right;
-    return flat&&BlackMatte(backdrop)&&backdrop.a+epsilon<ui.a?backdrop:ui;
+    const float floorAlpha=backdrop.a+2.0/255.0;
+    if(ui.a<=floorAlpha || (backdrop.a>0.0 && any(backdrop.rgb>4.5/255.0)))return ui;
+    const float center=min(CoverageAt(float2(0.41,0.35)),CoverageAt(float2(0.59,0.65)));
+    const float column=min(CoverageAt(float2(uv.x,0.14)),CoverageAt(float2(uv.x,0.86)));
+    if(min(center,column)<=floorAlpha)return ui;
+
+    // Fade the panel as one layer. Keep bright foreground marks, including
+    // antialiased HUD edges, using straight color only for the soft guard.
+    const float peak=max(ui.r,max(ui.g,ui.b))/max(ui.a,1e-8);
+    const float release=pauseRelease*(1.0-smoothstep(0.25,0.65,peak));
+    return lerp(ui,float4(0,0,0,backdrop.a),release);
 }
 #endif
 #if DGE_ADJUST_SCENE
-cbuffer SceneGlobals : register(b1) { float sceneGain; float scenePeak; float sceneGray; float sceneBlack; };
-
 float3 CalibrateDarkTones(float3 nits){
     if(sceneGray==18.0&&sceneBlack==0.0) return nits;
 #if HDR10
@@ -67,7 +75,7 @@ float4 main(float2 uv : TEXCOORD0) : SV_Target {
     const float4 scene=hdrScene.Sample(sceneSampler,uv);
     float4 ui=uiLayer.Sample(uiSampler,uv);
 #if DGE_PAUSE_EXIT
-    [branch] if(ui.a>0.0&&BlackMatte(ui)) ui=ReleasePauseMatte(uv,ui);
+    [branch] if(ui.a>0.0) ui=ReleasePauseMatte(uv,ui);
     if(ui.a<=0.0&&sceneGain==1.0&&scenePeak==0.0&&sceneGray==18.0&&sceneBlack==0.0) return scene;
 #endif
 #if DGE_ADJUST_SCENE

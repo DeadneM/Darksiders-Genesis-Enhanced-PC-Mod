@@ -1,3 +1,7 @@
+# V1.203 — fermeture de la pause en HDR
+
+Le joueur valide le retour du HDR en V1.202. Le journal confirme le démarrage HDR10 en mode flip. La vidéo montre un résidu à la fermeture de la pause. La V1.203 modifie uniquement le traitement de cette transition en HDR. [Détails et limites](V1_203_HDR_PAUSE_FADE.md).
+
 # V1.202 — démarrage HDR10
 
 La référence visuelle reste V1.200. V1.201 est écartée pour le HDR10 après un échec persistant à la relance. La synchronisation V1.202 et la fermeture des menus restent à valider en jeu. [Détails](V1_202_HDR10_STARTUP.md).

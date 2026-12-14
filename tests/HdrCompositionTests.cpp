@@ -56,10 +56,11 @@ public:
 // The Slate pixel shader consumes TEXCOORD0 from v0.xy. With position
 // first the fixture sampled a corner, which a 1x1 texture cannot reveal.
 struct Pixel { float2 uv:TEXCOORD0; float4 position:SV_POSITION; };
+cbuffer Fixture : register(b0) { float2 samplePoint; };
 Pixel main(uint index:SV_VertexID) {
     Pixel p;
     p.position=float4(index==1?3.0:-1.0,index==2?-3.0:1.0,0.0,1.0);
-    p.uv=float2(0.5,0.5);
+    p.uv=samplePoint;
     return p;
 }
 )HLSL";
@@ -95,7 +96,8 @@ Pixel main(uint index:SV_VertexID) {
         return shader;
     }
 
-    Pixel Draw(ID3D11PixelShader* shader,const UiPixel& ui,const Pixel& scene,float level,float sceneGain=1,float scenePeak=0,float gray=18,float black=0,const UiGrid* grid=nullptr){
+    Pixel Draw(ID3D11PixelShader* shader,const UiPixel& ui,const Pixel& scene,float level,float sceneGain=1,float scenePeak=0,float gray=18,float black=0,const UiGrid* grid=nullptr,
+               float release=1.f,float u=.5f,float v=.5f){
         // The game exposes Slate's UI target through a BGRA8 UNORM view.
         const std::array<unsigned char,4> bgra{ui[2],ui[1],ui[0],ui[3]};
         const auto layer=grid?MakeTexture(DXGI_FORMAT_B8G8R8A8_UNORM,D3D11_BIND_SHADER_RESOURCE,grid->data(),4*Side,false,Side):
@@ -107,7 +109,7 @@ Pixel main(uint index:SV_VertexID) {
 
         // Match the original composer constant buffer with UILevel at 0xAC.
         std::array<float,44> cb{};
-        cb.back()=level;
+        cb[0]=u;cb[1]=v;cb.back()=level;
         D3D11_BUFFER_DESC desc{};
         desc.ByteWidth=static_cast<UINT>(sizeof(cb));
         desc.BindFlags=D3D11_BIND_CONSTANT_BUFFER;
@@ -115,7 +117,7 @@ Pixel main(uint index:SV_VertexID) {
         ComPtr<ID3D11Buffer> constants;
         Check(SUCCEEDED(device->CreateBuffer(&desc,&initial,&constants)),"create fixture UI constants");
 
-        std::array<float,4> gain{sceneGain,scenePeak,gray,black};
+        std::array<float,8> gain{sceneGain,scenePeak,gray,black,release};
         desc.ByteWidth=sizeof(gain);
         const D3D11_SUBRESOURCE_DATA gainInitial{gain.data(),0,0};
         ComPtr<ID3D11Buffer> gainBuffer;
@@ -127,6 +129,7 @@ Pixel main(uint index:SV_VertexID) {
         const D3D11_VIEWPORT viewport{0,0,1,1,0,1};
         context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         context->VSSetShader(vertexShader.Get(),nullptr,0);
+        context->VSSetConstantBuffers(0,1,buffers);
         context->PSSetShader(shader,nullptr,0);
         context->PSSetShaderResources(0,2,views);
         context->PSSetSamplers(0,2,samplers);
@@ -148,19 +151,22 @@ Pixel main(uint index:SV_VertexID) {
 void Run(){
     dg::hdr::game_ui::PauseExit exitWindow;
     exitWindow.Observe(false,100);
-    Check(!exitWindow.Active(100),"normal gameplay has no pause cleanup");
+    Check(exitWindow.Release(100)==0,"normal gameplay has no pause cleanup");
     exitWindow.Observe(true,150);
-    Check(!exitWindow.Active(160),"the open menu remains intact");
+    Check(exitWindow.Release(160)==0,"the open menu remains intact");
     exitWindow.Observe(false,200);
     exitWindow.Observe(false,220);
-    Check(exitWindow.Active(220)&&!exitWindow.Active(200+exitWindow.DurationMs),"one bounded window per unpause");
-    exitWindow.Observe(true,700);
-    exitWindow.Observe(false,800);
-    exitWindow.Observe(true,810);
-    Check(!exitWindow.Active(810),"reopening the menu cancels cleanup immediately");
-    exitWindow.Observe(false,830);
+    Check(exitWindow.Release(199)==0&&exitWindow.Release(200)==0,"start at the native frame");
+    Check(exitWindow.Release(280)==.5f&&exitWindow.Release(360)==1,"one smooth fade per unpause");
+    Check(exitWindow.Release(550)==1&&exitWindow.Release(770)==1,"no rebound at 350 ms or at the end of the recorded exit");
+    Check(exitWindow.Release(200+exitWindow.DurationMs)==0,"release is bounded");
+    exitWindow.Observe(true,1100);
+    exitWindow.Observe(false,1200);
+    exitWindow.Observe(true,1310);
+    Check(exitWindow.Release(1310)==0,"reopening the menu cancels cleanup immediately");
+    exitWindow.Observe(false,1400);
     exitWindow.Reset();
-    Check(!exitWindow.Active(831),"resetting the HDR surface cancels pending cleanup");
+    Check(exitWindow.Release(1500)==0,"resetting the HDR surface cancels pending cleanup");
     RenderFixture render;
     for(bool pq:{false,true}){
         auto shader=render.CreatePixelShader(pq);
@@ -191,6 +197,11 @@ void Run(){
         };
         drawPanel();
         Check(drawGrid(exitShader.Get())==scene,"exit restores the scene underneath a localized black panel");
+        const auto at=[&](ID3D11PixelShader* ps,float release,UINT col=16,UINT row=16){
+            return render.Draw(ps,{},scene,1,1,0,18,0,&layer,release,(col+.5f)/Side,(row+.5f)/Side);
+        };
+        Check(at(exitShader.Get(),0)==drawGrid(sceneShader.Get()),"first exit frame retains the native panel");
+        Check(std::abs(at(exitShader.Get(),.5f)[0]-Encode(200.0*159/255,pq))<.002f,"half release blends linearly with the scene");
         Check(std::abs(drawGrid(exitShader.Get(),2)[0]-Encode(400,pq))<.002f,"cleanup retains live exposure");
         Check(std::abs(drawGrid(sceneShader.Get())[0]-Encode(200.0*63/255,pq))<.002f,"open menu keeps its black panel");
         layer.fill({0,0,0,64});
@@ -206,6 +217,30 @@ void Run(){
         drawPanel();
         layer[layer.size()/2]={0,32,220,255};
         Check(drawGrid(exitShader.Get())==drawGrid(sceneShader.Get()),"colored UI over the panel remains intact");
+        // Full-height textured strip, nonuniform coverage and residual type,
+        // followed by a solid rectangle as seen late in the recorded exit.
+        layer.fill({});
+        for(UINT row=0;row<Side;++row)for(UINT col=10;col<=22;++col){
+            layer[row*Side+col]={8,12,16,static_cast<unsigned char>(164+(row+col)%80)};
+        }
+        layer[16*Side+16]={40,35,29,235};
+        layer[16*Side+18]={0,0,0,255};
+        layer[19*Side+16]={0,0,0,128};
+        layer[16*Side+3]=matte;
+        for(UINT col:{10u,16u,18u,22u})
+            Check(at(exitShader.Get(),1,col)==scene,"no dark outlines or glyph-shaped holes on the scene");
+        Check(at(exitShader.Get(),1,3)==at(sceneShader.Get(),1,3),"a dark icon outside the panel survives");
+        layer[16*Side+16]={0,16,96,112};
+        Check(at(exitShader.Get(),1)==at(sceneShader.Get(),1),"bright translucent HUD foreground survives");
+        for(auto& pixel:layer)if(pixel[3])pixel={0,0,0,255};
+        Check(at(exitShader.Get(),exitWindow.Release(1500))==at(sceneShader.Get(),1),"surface reset leaves the panel intact");
+        exitWindow.Observe(true,1600);
+        exitWindow.Observe(false,1700);
+        Check(at(exitShader.Get(),exitWindow.Release(2250))==scene,"solid black tail stays clear after 550 ms");
+        exitWindow.Reset();
+        layer.fill({});
+        for(UINT row=10;row<=22;++row)for(UINT col=10;col<=22;++col)layer[row*Side+col]=matte;
+        Check(at(exitShader.Get(),1)==at(sceneShader.Get(),1),"a shorter black HUD block is not a pause panel");
         Check(render.Draw(exitShader.Get(),{24,16,80,0},scene,1)==scene,"zero coverage ignores stale color");
         const auto dim=render.Draw(sceneShader.Get(),{0,0,0,0},scene,1,.5f);
         const auto bright=render.Draw(sceneShader.Get(),{0,0,0,0},scene,1,2.f);

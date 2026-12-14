@@ -7118,3 +7118,7 @@ Chez nous, l’aperçu retire la scène et le voile subsiste. Avant toute nouvel
 # V1.202
 
 Le journal V1.201 montre une présentation classique malgré le passage au tampon RGB10A2. Le rendu HDR et la correction de pause sont restés inactifs. La relance n’a pas rétabli l’image chez le joueur. [Synchronisation expérimentale au premier appel DXGI et critères de vérification](V1_202_HDR10_STARTUP.md).
+
+# V1.203
+
+En V1.202 le joueur confirme le retour du HDR. Le journal indique 172 ms d’attente, RGB10A2 dès la création, signal accepté et rendu actif. À la fermeture de la pause, la vidéo montre une transition d’environ 570 ms et des traces de texte. [Fondu du panneau et tests de la reprise](V1_203_HDR_PAUSE_FADE.md).

@@ -1,7 +1,12 @@
+## V1.203 — fermeture de la pause en HDR
+
+- [x] Confirmer le retour du HDR10 en V1.202 et repérer le retour du fond noir dans la vidéo.
+- [ ] Valider la transition sans silhouettes, rectangle tardif ou disparition du HUD. [Test V1.203](V1_203_HDR_PAUSE_FADE.md).
+
 ## V1.202 — démarrage HDR10
 
 - [x] Identifier dans le journal V1.201 le refus de la présentation HDR10 malgré le tampon RGB10A2.
-- [ ] Confirmer dans V1.202 que le jeu démarre en HDR10 avec les réglages existants, puis vérifier le retour de pause et des cœurs. [Procédure](V1_202_HDR10_STARTUP.md).
+- [x] Démarrage en HDR10 confirmé par le joueur et le journal V1.202. Le défaut de fermeture est repris en V1.203. [Procédure](V1_202_HDR10_STARTUP.md).
 
 ## V1.201 — menus HDR
 

@@ -5,6 +5,7 @@
 #include "AimShaderCatalog.h"
 #include <d3d11.h>
 #include <wrl/client.h>
+#include <array>
 #include <atomic>
 
 namespace dg::hdr::game_ui {
@@ -18,6 +19,8 @@ inline std::atomic<ID3D11PixelShader*> nativeShader{nullptr};
 inline ID3D11PixelShader* correctedShader=nullptr;
 inline Microsoft::WRL::ComPtr<ID3D11PixelShader> sceneShader,pauseExitShader;
 inline Microsoft::WRL::ComPtr<ID3D11Buffer> sceneConstants;
+// b1.c0 retains the original scene levels. Only the pause shader reads c1.x.
+using SceneConstants=std::array<float,8>;
 struct SceneLevels {float gain=1,peak=0,gray=18,black=0; bool operator==(const SceneLevels&) const=default;};
 inline std::atomic<SceneLevels> sceneLevels{SceneLevels{}};
 inline std::atomic_bool sceneReady{false};
@@ -49,7 +52,7 @@ inline void Observe(ID3D11Device* device,const void* code,size_t length,
             if(SUCCEEDED(Compile(pqProfile,sceneCode.GetAddressOf(),true,true))&&
                SUCCEEDED(create(device,sceneCode->GetBufferPointer(),sceneCode->GetBufferSize(),nullptr,sceneShader.GetAddressOf()))){
                 D3D11_BUFFER_DESC desc{};
-                desc.ByteWidth=16;
+                desc.ByteWidth=sizeof(SceneConstants);
                 desc.BindFlags=D3D11_BIND_CONSTANT_BUFFER;
                 sceneReady.store(SUCCEEDED(device->CreateBuffer(&desc,nullptr,sceneConstants.GetAddressOf())),std::memory_order_release);
                 // Optional variant, using the same two input views and calibration constants.
@@ -117,9 +120,9 @@ inline void DrawWithSceneExposure(ID3D11DeviceContext* context,SetFn set,Draw dr
        !transportActive.load(std::memory_order_relaxed)){
         draw();return;
     }
-    const bool leavingPause=pauseExit.Active(GetTickCount64());
+    const float release=pauseExit.Release(GetTickCount64());
     const auto levels=sceneLevels.load(std::memory_order_relaxed);
-    if((!leavingPause&&levels==SceneLevels{})||
+    if((release==0.f&&levels==SceneLevels{})||
        context->GetType()!=D3D11_DEVICE_CONTEXT_IMMEDIATE){
         draw();return;
     }
@@ -129,19 +132,19 @@ inline void DrawWithSceneExposure(ID3D11DeviceContext* context,SetFn set,Draw dr
     context->PSGetShader(bound.GetAddressOf(),nullptr,nullptr);
     AcquireSRWLockShared(&createLock);
     if(bound&&bound.Get()==correctedShader){
-        if(leavingPause&&pauseExitShader)shader=pauseExitShader;
+        if(release>0.f&&pauseExitShader)shader=pauseExitShader;
         else if(levels!=SceneLevels{})shader=sceneShader;
         constants=sceneConstants;
     }
     ReleaseSRWLockShared(&createLock);
     if(!shader||!constants){draw();return;}
 
-    const float data[4]={levels.gain,levels.peak,levels.gray,levels.black};
+    const SceneConstants data{levels.gain,levels.peak,levels.gray,levels.black,release};
     context->PSGetConstantBuffers(1,1,previous.GetAddressOf());
-    static SceneLevels uploaded{0,0};
-    if(uploaded!=levels){
-        context->UpdateSubresource(constants.Get(),0,nullptr,data,0,0);
-        uploaded=levels;
+    static SceneConstants uploaded{};
+    if(uploaded!=data){
+        context->UpdateSubresource(constants.Get(),0,nullptr,data.data(),0,0);
+        uploaded=data;
     }
     ID3D11Buffer* slot=constants.Get();
     context->PSSetConstantBuffers(1,1,&slot);

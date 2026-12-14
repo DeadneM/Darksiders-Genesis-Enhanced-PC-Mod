@@ -1,3 +1,7 @@
+# V1.203 — fermeture de la pause en HDR
+
+**EXPÉRIMENTAL sur debug.** La V1.202 a rétabli le HDR10 chez le joueur. La V1.203 cible les traces de texte et le fond noir à la fermeture des menus du jeu. Aucun réglage supplémentaire. [Test et retour à V1.202](docs/V1_203_HDR_PAUSE_FADE.md).
+
 # V1.202 — démarrage HDR10
 
 **EXPÉRIMENTAL sur debug.** Le chargeur attend brièvement que le mod soit prêt pour la première fenêtre HDR10. Mettre à jour ensemble `dxgi.dll` et `DarksidersGenesisMod.asi` en gardant son INI. [Vérifier le démarrage et revenir à V1.200](docs/V1_202_HDR10_STARTUP.md).
