@@ -53,7 +53,9 @@ public:
         Check(SUCCEEDED(D3D11CreateDevice(nullptr,D3D_DRIVER_TYPE_WARP,nullptr,0,nullptr,0,D3D11_SDK_VERSION,
             &device,nullptr,&context)),"create software D3D11 device");
         constexpr char source[]=R"HLSL(
-struct Pixel { float4 position:SV_POSITION; float2 uv:TEXCOORD0; };
+// The Slate pixel shader consumes TEXCOORD0 from v0.xy. With position
+// first the fixture sampled a corner, which a 1x1 texture cannot reveal.
+struct Pixel { float2 uv:TEXCOORD0; float4 position:SV_POSITION; };
 Pixel main(uint index:SV_VertexID) {
     Pixel p;
     p.position=float4(index==1?3.0:-1.0,index==2?-3.0:1.0,0.0,1.0);

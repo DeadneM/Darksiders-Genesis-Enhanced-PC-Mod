@@ -31,6 +31,8 @@ Cette détection repose sur la forme et l’opacité supposées du résidu. Elle
 
 Les tests D3D11 WARP comparent un panneau local, un fondu global, un écran noir, une icône et un élément coloré sur des textures synthétiques en HDR10 et scRGB. Les tests ImGui exercent la disposition et la conservation des valeurs sur plusieurs tailles.
 
+Le premier essai Windows a révélé un conflit avec les macros min et max. Le suivant a échoué sur le panneau ouvert. Les anciennes textures d’un pixel masquaient une inversion dans le test. Le sommet envoyait la position avant les UV alors que les deux compositeurs du jeu lisent les UV dans le premier registre. Sur une grille de 33 × 33 pixels, l’essai local WARP a reproduit la lecture du coin transparent. Avec les UV en premier, un panneau noir d’alpha 192/255 sur une scène de 200 nits donne environ 49,4 nits ouvert et 200 nits à la reprise. Un fondu commun d’alpha 64/255 laisse environ 149,8 nits après retrait du panneau. Ce contrôle reste synthétique.
+
 En jeu, ouvrir puis fermer la pause devant une zone claire. Refaire le test depuis les cœurs, puis rouvrir aussitôt la pause. La scène doit réapparaître sans rectangle et le panneau rouvert doit rester complet. Vérifier la lisibilité du HUD et les fondus de chargement.
 
 Jeu fermé, le retour arrière consiste à remettre les deux binaires de [V1.200](../downloads/DarksidersGenesis_V1.200_HDR_SCENE_CALIBRATION_TEST.zip) en gardant son INI.
