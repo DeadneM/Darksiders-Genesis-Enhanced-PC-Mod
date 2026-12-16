@@ -1,6 +1,6 @@
 # 16 décembre 2026 — contrôle V1.204
 
-Vérifier la provenance, les empreintes et le verdict Defender sur la nouvelle compilation. Le canal bêta reste sur la V1.202. Le test visuel est distinct de ces contrôles. [Procédure](V1_204_HDR_PAUSE_REVIEW.md).
+Les contrôles de la V1.204 sont terminés. Le canal bêta reste sur la V1.202. Après installation volontaire de la version de test, vérifier la fermeture de la pause et des cœurs, le HUD et la réouverture rapide. [Procédure](V1_204_HDR_PAUSE_REVIEW.md).
 
 # 15 décembre 2026 — priorité à la sécurité
 

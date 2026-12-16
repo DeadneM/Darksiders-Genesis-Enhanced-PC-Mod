@@ -1,6 +1,6 @@
 # 16 décembre 2026 — V1.204 hors du canal bêta
 
-La V1.203 a été retirée de la liste de mises à jour. La V1.202 reste installée et validée pour le démarrage HDR10. La V1.204 est une nouvelle compilation des sources du fondu, sans reprise de binaires V1.203. [Contrôles](V1_204_HDR_PAUSE_REVIEW.md).
+La V1.203 a été retirée de la liste de mises à jour. La V1.202 reste installée et validée pour le démarrage HDR10. La V1.204 a passé les 88 tests Windows et cinq analyses Defender locales sans détection. La transition en jeu reste à valider. [Contrôles](V1_204_HDR_PAUSE_REVIEW.md).
 
 # 15 décembre 2026 — essais V1.203 suspendus
 

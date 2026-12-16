@@ -7130,3 +7130,5 @@ Le 16 décembre, retrait du seul ZIP V1.203 de la liste des mises à jour bêta.
 # V1.204
 
 Nouvelle compilation isolée du correctif de fermeture de la pause. La révision de chaque dépendance téléchargée est comparée à la révision fixée dans CMake. Les empreintes des deux modules et du ZIP sont consignées séparément. Le mode de revue ne publie aucun ZIP dans le catalogue bêta. [Périmètre et vérifications](V1_204_HDR_PAUSE_REVIEW.md).
+
+La compilation 49825360623 a réussi les 88 tests. Les cinq analyses locales Defender du 16 décembre ont renvoyé un résultat explicite sans détection. Le jeu reste en V1.202. L’alerte V1.203 reste sans verdict de l’éditeur.
