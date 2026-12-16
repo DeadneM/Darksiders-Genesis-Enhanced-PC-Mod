@@ -1,6 +1,7 @@
 ## V1.205 — ombre à la fermeture des menus HDR
 
 - [x] Relever le défaut résiduel en V1.204 et ajouter les cas de faible opacité et de bord discontinu au test de composition.
+- [x] Contrôler les 88 tests Windows, le contenu du ZIP, les empreintes et les analyses locales de la V1.205.
 - [ ] Vérifier en jeu la disparition du cadre et la réouverture rapide sans perte du HUD. [Protocole](V1_205_HDR_PAUSE_EDGE.md).
 
 ## V1.204 — contrôle du fondu HDR

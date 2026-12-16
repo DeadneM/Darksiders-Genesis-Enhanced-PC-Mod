@@ -1,6 +1,6 @@
 # 16 décembre 2026 — V1.204 en jeu, V1.205 expérimentale
 
-Le joueur juge le résultat de la V1.204 satisfaisant sauf un léger cadre noir à la fermeture du menu HDR. Le journal confirme le démarrage HDR10 et la préparation du correctif. La [V1.205](V1_205_HDR_PAUSE_EDGE.md) ne modifie que le traitement de cette trace dans le jeu. Aucune installation ni publication bêta.
+Le joueur juge le résultat de la V1.204 satisfaisant sauf un léger cadre noir à la fermeture du menu HDR. Le journal confirme le démarrage HDR10 et la préparation du correctif. La [V1.205](V1_205_HDR_PAUSE_EDGE.md) a passé les 88 tests Windows et quatre analyses Defender sans détection. L’effet visuel reste à confirmer. Aucune installation ni publication bêta.
 
 # 16 décembre 2026 — V1.204 hors du canal bêta
 
