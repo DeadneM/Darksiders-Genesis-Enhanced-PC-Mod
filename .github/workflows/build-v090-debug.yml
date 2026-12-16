@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: true
+          persist-credentials: ${{ !contains(github.event.head_commit.message, '[review only]') }}
       - name: Read archive identity from the compiled build header
         shell: pwsh
         run: |
@@ -31,12 +31,25 @@ jobs:
           $archive = [regex]::Match($header, 'Archive\[\]="([^"]+)"').Groups[1].Value
           $version = [regex]::Match($header, 'Version\[\]="(V[0-9]+\.[0-9]+)"').Groups[1].Value
           if ($archive -notmatch '^DarksidersGenesis_V[0-9]+\.[0-9]+_[A-Z0-9_]+\.zip$' -or -not $version -or -not $archive.StartsWith("DarksidersGenesis_" + $version + "_")) { throw 'Invalid or inconsistent build archive identity' }
+          if ($version -eq 'V1.203') { throw 'Withdrawn build. Keep it out of the beta catalog.' }
           "DG_ARCHIVE=$archive" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Configure Windows x64
         shell: pwsh
         run: |
           cmake -S . -B build -G "Visual Studio 18 2026" -A x64 -DDG_ENABLE_ANALYZE=ON
           if ($LASTEXITCODE -ne 0) { throw "Configure failed" }
+      - name: Verify pinned dependency revisions
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cmake = Get-Content -Raw -LiteralPath CMakeLists.txt
+          foreach ($dep in 'minhook','imgui') {
+            $pattern = 'FetchContent_Declare\(\s*' + $dep + '\s+GIT_REPOSITORY\s+\S+\s+GIT_TAG\s+([0-9a-f]{40})\s*\)'
+            $pinned = [regex]::Match($cmake,$pattern).Groups[1].Value
+            $actual = git -C "build/_deps/$dep-src" rev-parse HEAD
+            if ($LASTEXITCODE -ne 0 -or !$pinned -or $actual -cne $pinned) { throw "Unexpected source revision for $dep" }
+            Write-Host "Verified dependency $dep $actual"
+          }
       - name: Focused mounted melee regression
         if: ${{ contains(github.event.head_commit.message, 'V1.178') }}
         shell: pwsh
@@ -60,6 +73,10 @@ jobs:
         shell: pwsh
         run: |
           ./.github/scripts/package-mod.ps1 -ZipPath ('downloads/' + $env:DG_ARCHIVE)
+          foreach ($file in 'build/out/dxgi.dll','build/out/DarksidersGenesisMod.asi',("downloads/" + $env:DG_ARCHIVE)) {
+            $digest = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+            Write-Host "Build SHA256 $digest $file"
+          }
       - name: Upload verified Windows x64 ZIP
         if: ${{ !contains(github.event.head_commit.message, '[check only]') }}
         uses: actions/upload-artifact@v4
@@ -68,7 +85,8 @@ jobs:
           path: downloads/${{ env.DG_ARCHIVE }}
           if-no-files-found: error
       - name: Preserve numbered experimental ZIP in debug
-        if: ${{ !contains(github.event.head_commit.message, '[check only]') }}
+        # A review build is a CI artifact only. The updater reads debug/downloads.
+        if: ${{ !contains(github.event.head_commit.message, '[check only]') && !contains(github.event.head_commit.message, '[review only]') && !startsWith(env.DG_ARCHIVE, 'DarksidersGenesis_V1.204_') }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

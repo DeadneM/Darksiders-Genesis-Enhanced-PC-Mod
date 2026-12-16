@@ -7126,3 +7126,7 @@ En V1.202 le joueur confirme le retour du HDR. Le journal indique 172 ms d’att
 Le 15 décembre 2026, Defender signale le ZIP V1.203 sur deux copies et les place en quarantaine. Le contrôle des fichiers installés confirme la V1.202. Le correctif de fermeture reste en attente de validation. [Détails de l’alerte](V1_203_HDR_PAUSE_FADE.md#alerte-defender).
 
 Le 16 décembre, retrait du seul ZIP V1.203 de la liste des mises à jour bêta. Les sources et l’historique sont conservés. Le retrait laisse la V1.202 en tête du catalogue.
+
+# V1.204
+
+Nouvelle compilation isolée du correctif de fermeture de la pause. La révision de chaque dépendance téléchargée est comparée à la révision fixée dans CMake. Les empreintes des deux modules et du ZIP sont consignées séparément. Le mode de revue ne publie aucun ZIP dans le catalogue bêta. [Périmètre et vérifications](V1_204_HDR_PAUSE_REVIEW.md).

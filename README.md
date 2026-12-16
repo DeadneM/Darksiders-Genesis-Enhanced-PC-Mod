@@ -1,6 +1,10 @@
-# V1.203 — fermeture de la pause en HDR
+# V1.204 — contrôle du fondu HDR
 
-**EXPÉRIMENTAL sur debug.** La V1.202 a rétabli le HDR10 chez le joueur. La V1.203 cible les traces de texte et le fond noir à la fermeture des menus du jeu. Aucun réglage supplémentaire. [Test et retour à V1.202](docs/V1_203_HDR_PAUSE_FADE.md).
+**Version de contrôle hors du canal bêta.** La V1.202 reste la référence validée. La V1.204 reprend le correctif de sortie de pause lors d’une compilation neuve. [Périmètre et contrôles](docs/V1_204_HDR_PAUSE_REVIEW.md).
+
+# V1.203 — retrait de la bêta
+
+Ne pas installer les archives V1.203 signalées par Microsoft Defender. [Alerte et retour à V1.202](docs/V1_203_HDR_PAUSE_FADE.md).
 
 # V1.202 — démarrage HDR10
 

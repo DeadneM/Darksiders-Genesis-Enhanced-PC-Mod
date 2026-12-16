@@ -1,3 +1,7 @@
+# 16 décembre 2026 — contrôle V1.204
+
+Vérifier la provenance, les empreintes et le verdict Defender sur la nouvelle compilation. Le canal bêta reste sur la V1.202. Le test visuel est distinct de ces contrôles. [Procédure](V1_204_HDR_PAUSE_REVIEW.md).
+
 # 15 décembre 2026 — priorité à la sécurité
 
 Suspendre les essais et la diffusion des deux ZIP V1.203 dans l’attente d’un examen de [l’alerte Defender](V1_203_HDR_PAUSE_FADE.md#alerte-defender). Conserver la quarantaine et les protections du poste.

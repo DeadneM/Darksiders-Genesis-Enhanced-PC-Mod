@@ -1,3 +1,9 @@
+## V1.204 — contrôle du fondu HDR
+
+- [x] Retirer le ZIP V1.203 de la liste bêta et conserver la V1.202.
+- [x] Examiner les changements de sources par rapport à la V1.202 et séparer la compilation de la publication.
+- [ ] Vérifier le [lot V1.204](V1_204_HDR_PAUSE_REVIEW.md) et documenter les résultats avant un essai du fondu.
+
 ## V1.203 — fermeture de la pause en HDR
 
 - [x] Vérifier les mises en quarantaine et les empreintes des fichiers V1.202 installés.
