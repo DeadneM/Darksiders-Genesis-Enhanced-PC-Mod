@@ -1,6 +1,10 @@
+# 16 décembre 2026 — essai V1.205
+
+Fermer la pause et les cœurs devant un décor clair, puis rouvrir aussitôt la pause. Vérifier la disparition du cadre léger, la présence du HUD et le retour immédiat du menu. Garder la V1.204 en secours et le catalogue bêta sur la V1.202. [Protocole](V1_205_HDR_PAUSE_EDGE.md).
+
 # 16 décembre 2026 — contrôle V1.204
 
-Les contrôles de la V1.204 sont terminés. Le canal bêta reste sur la V1.202. Après installation volontaire de la version de test, vérifier la fermeture de la pause et des cœurs, le HUD et la réouverture rapide. [Procédure](V1_204_HDR_PAUSE_REVIEW.md).
+Les deux fichiers V1.204 ont été vérifiés dans le dossier du jeu. Le canal bêta reste sur la V1.202. Vérifier en jeu la fermeture de la pause et des cœurs, le HUD et la réouverture rapide. [Procédure](V1_204_HDR_PAUSE_REVIEW.md).
 
 # 15 décembre 2026 — priorité à la sécurité
 

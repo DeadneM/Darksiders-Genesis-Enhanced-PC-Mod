@@ -86,7 +86,7 @@ jobs:
           if-no-files-found: error
       - name: Preserve numbered experimental ZIP in debug
         # A review build is a CI artifact only. The updater reads debug/downloads.
-        if: ${{ !contains(github.event.head_commit.message, '[check only]') && !contains(github.event.head_commit.message, '[review only]') && !startsWith(env.DG_ARCHIVE, 'DarksidersGenesis_V1.204_') }}
+        if: ${{ !contains(github.event.head_commit.message, '[check only]') && !contains(github.event.head_commit.message, '[review only]') && !startsWith(env.DG_ARCHIVE, 'DarksidersGenesis_V1.204_') && !startsWith(env.DG_ARCHIVE, 'DarksidersGenesis_V1.205_') }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

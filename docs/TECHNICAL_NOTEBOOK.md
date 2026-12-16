@@ -7132,3 +7132,9 @@ Le 16 décembre, retrait du seul ZIP V1.203 de la liste des mises à jour bêta.
 Nouvelle compilation isolée du correctif de fermeture de la pause. La révision de chaque dépendance téléchargée est comparée à la révision fixée dans CMake. Les empreintes des deux modules et du ZIP sont consignées séparément. Le mode de revue ne publie aucun ZIP dans le catalogue bêta. [Périmètre et vérifications](V1_204_HDR_PAUSE_REVIEW.md).
 
 La compilation 49825360623 a réussi les 88 tests. Les cinq analyses locales Defender du 16 décembre ont renvoyé un résultat explicite sans détection. Le jeu reste en V1.202. L’alerte V1.203 reste sans verdict de l’éditeur.
+
+Au contrôle suivant, les deux fichiers installés correspondent à la V1.204. L’empreinte de l’INI personnel reste identique. `InitializePaths()` détermine son dossier à partir du chemin de l’ASI. Le ZIP d’origine à deux fichiers est désormais le seul livré. L’ancien lot additionnel avec guide et modèle de configuration est archivé. Aucune recompilation ni migration de l’INI.
+
+# V1.205
+
+La couche BGRA8 de la V1.204 peut conserver deux niveaux d’opacité au-dessus du fond commun. Une colonne interrompue en haut ou en bas peut aussi échapper au filtre. La [V1.205](V1_205_HDR_PAUSE_EDGE.md) abaisse la tolérance à un demi-niveau et vérifie le texel contigu vers le centre si le panneau central est confirmé. Les fenêtres de 160 et 800 ms restent identiques. La cause exacte en jeu reste à confirmer.

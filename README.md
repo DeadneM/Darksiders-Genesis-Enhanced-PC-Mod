@@ -1,6 +1,12 @@
-# V1.204 — contrôle du fondu HDR
+# V1.205 — ombre à la fermeture des menus HDR
 
-**Version de contrôle hors du canal bêta.** La V1.202 reste la référence validée. La V1.204 reprend le correctif de sortie de pause lors d’une compilation neuve. [Périmètre et contrôles](docs/V1_204_HDR_PAUSE_REVIEW.md).
+**Essai sur debug, hors du canal bêta.** Après l’essai de la V1.204, un cadre très léger reste visible à la fermeture du menu du jeu. La V1.205 cible les dernières traces du panneau sans changer la durée du fondu ni les réglages. [Test et retour à la V1.204](docs/V1_205_HDR_PAUSE_EDGE.md).
+
+La V1.202 reste la référence du canal bêta. [Contrôles de la V1.204](docs/V1_204_HDR_PAUSE_REVIEW.md).
+
+## Installation et mise à jour
+
+Jeu fermé, copiez les deux fichiers à la racine du ZIP, `dxgi.dll` et `DarksidersGenesisMod.asi`, dans `ProjectMayhem\Binaries\Win64`. Conservez `DarksidersGenesisMod.ini` à côté de l’ASI. Au premier lancement, le mod crée ce fichier s’il manque. Le dossier `config` du dépôt sert aux tests des réglages par défaut.
 
 # V1.203 — retrait de la bêta
 

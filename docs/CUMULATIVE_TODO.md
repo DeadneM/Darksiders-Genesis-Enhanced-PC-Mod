@@ -1,9 +1,15 @@
+## V1.205 — ombre à la fermeture des menus HDR
+
+- [x] Relever le défaut résiduel en V1.204 et ajouter les cas de faible opacité et de bord discontinu au test de composition.
+- [ ] Vérifier en jeu la disparition du cadre et la réouverture rapide sans perte du HUD. [Protocole](V1_205_HDR_PAUSE_EDGE.md).
+
 ## V1.204 — contrôle du fondu HDR
 
 - [x] Retirer le ZIP V1.203 de la liste bêta et conserver la V1.202.
 - [x] Examiner les changements de sources par rapport à la V1.202 et séparer la compilation de la publication.
 - [x] Vérifier le [lot V1.204](V1_204_HDR_PAUSE_REVIEW.md) et documenter les résultats des analyses Defender.
-- [ ] Confirmer en jeu la disparition du fond résiduel, la lisibilité du HUD et la réouverture rapide.
+- [x] Limiter la livraison au ZIP d’origine à deux fichiers et vérifier l’emplacement de l’INI personnel à côté de l’ASI.
+- [x] Recueillir le retour en jeu. Le cadre est encore très léger, suivi en V1.205.
 
 ## V1.203 — fermeture de la pause en HDR
 

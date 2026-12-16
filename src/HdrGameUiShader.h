@@ -24,6 +24,9 @@ cbuffer SceneGlobals : register(b1) {
 float CoverageAt(float2 uv){
     return uiLayer.SampleLevel(uiSampler,uv,0).a;
 }
+float ColumnCoverage(float x){
+    return min(CoverageAt(float2(x,0.14)),CoverageAt(float2(x,0.86)));
+}
 float4 ReleasePauseMatte(float2 uv,float4 ui){
     // The menu art and glyphs fade to black before Slate drops their alpha.
     // Detect a tall central layer by coverage, independent of the local art.
@@ -31,11 +34,20 @@ float4 ReleasePauseMatte(float2 uv,float4 ui){
     const float4 left=uiLayer.SampleLevel(uiSampler,float2(0.04,0.36),0);
     const float4 right=uiLayer.SampleLevel(uiSampler,float2(0.96,0.36),0);
     const float4 backdrop=left.a<right.a?left:right;
-    const float floorAlpha=backdrop.a+2.0/255.0;
+    // BGRA8 can retain a visible dark panel at just one alpha step.
+    // Keep a half-step tolerance for filtering around the common fade.
+    const float floorAlpha=backdrop.a+0.5/255.0;
     if(ui.a<=floorAlpha || (backdrop.a>0.0 && any(backdrop.rgb>4.5/255.0)))return ui;
     const float center=min(CoverageAt(float2(0.41,0.35)),CoverageAt(float2(0.59,0.65)));
-    const float column=min(CoverageAt(float2(uv.x,0.14)),CoverageAt(float2(uv.x,0.86)));
-    if(min(center,column)<=floorAlpha)return ui;
+    if(center<=floorAlpha)return ui;
+    [branch] if(ColumnCoverage(uv.x)<=floorAlpha){
+        // A filtered edge can end just short of the two vertical probes.
+        // Include only a touching texel with a confirmed panel on its inside.
+        uint width,height;
+        uiLayer.GetDimensions(width,height);
+        const float inside=uv.x+(uv.x<0.5?1.0:-1.0)/width;
+        if(CoverageAt(float2(inside,uv.y))<=floorAlpha || ColumnCoverage(inside)<=floorAlpha)return ui;
+    }
 
     // Fade the panel as one layer. Keep bright foreground marks, including
     // antialiased HUD edges, using straight color only for the soft guard.

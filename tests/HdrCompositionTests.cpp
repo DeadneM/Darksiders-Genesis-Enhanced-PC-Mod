@@ -211,6 +211,16 @@ void Run(){
         Check(drawGrid(exitShader.Get())==drawGrid(sceneShader.Get()),"a full-screen dark fade remains intact");
         layer.fill({0,0,0,255});
         Check(drawGrid(exitShader.Get())==drawGrid(sceneShader.Get()),"a black loading frame remains intact");
+        // The last two opacity steps of the BGRA8 layer still darken HDR pixels.
+        for(const auto alpha:std::array<unsigned char,2>{1,2}){
+            layer.fill({});
+            for(UINT row=0;row<Side;++row)for(UINT col=10;col<=22;++col)
+                layer[row*Side+col]={0,0,0,alpha};
+            Check(at(sceneShader.Get(),1)[0]<scene[0],"faint panel is measurable before cleanup");
+            Check(at(exitShader.Get(),1)==scene,"last opacity steps of a closing panel clear completely");
+            layer.fill({0,0,0,alpha});
+            Check(at(exitShader.Get(),1)==at(sceneShader.Get(),1),"faint full-screen fade remains intact");
+        }
         layer.fill({});
         layer[layer.size()/2]=matte;
         Check(drawGrid(exitShader.Get())==drawGrid(sceneShader.Get()),"a small dark HUD element remains intact");
@@ -230,6 +240,16 @@ void Run(){
         for(UINT col:{10u,16u,18u,22u})
             Check(at(exitShader.Get(),1,col)==scene,"no dark outlines or glyph-shaped holes on the scene");
         Check(at(exitShader.Get(),1,3)==at(sceneShader.Get(),1,3),"a dark icon outside the panel survives");
+        for(UINT col:{9u,23u}){
+            layer[16*Side+col]={0,0,0,24};
+            Check(at(exitShader.Get(),0,col)==at(sceneShader.Get(),1,col),"the open panel keeps its edge");
+            Check(at(exitShader.Get(),1,col)==scene,"a partial edge touching the panel clears on either side");
+            layer[16*Side+col]={24,24,24,24};
+            Check(at(exitShader.Get(),1,col)==at(sceneShader.Get(),1,col),"bright foreground on the edge survives");
+        }
+        layer[17*Side+9]=matte;
+        layer[17*Side+10]={};
+        Check(at(exitShader.Get(),1,9,17)==at(sceneShader.Get(),1,9,17),"a gap prevents removal of an adjacent HUD mark");
         layer[16*Side+16]={0,16,96,112};
         Check(at(exitShader.Get(),1)==at(sceneShader.Get(),1),"bright translucent HUD foreground survives");
         for(auto& pixel:layer)if(pixel[3])pixel={0,0,0,255};
