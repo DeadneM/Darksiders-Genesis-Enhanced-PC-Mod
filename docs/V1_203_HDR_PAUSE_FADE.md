@@ -1,6 +1,14 @@
 # V1.203 — fermeture de la pause en HDR
 
-**EXPÉRIMENTAL sur debug.** Base V1.202, démarrage HDR10 validé par le joueur. Objectif unique de la V1.203, retrouver le décor à la fermeture des menus sans silhouettes noires ni retour du panneau.
+**ESSAIS SUSPENDUS.** Conserver la V1.202. Le correctif de fermeture des menus reste expérimental.
+
+## Alerte Defender
+
+Le 16 décembre, le ZIP V1.203 est retiré du catalogue bêta. L’historique Git reste conservé. Ne pas utiliser les anciens liens.
+
+Le 15 décembre 2026, Microsoft Defender Antivirus signale `Trojan:Script/Ulthar.A!ml` sur le ZIP V1.203 téléchargé et sur la copie locale du dépôt. Les événements 1117 confirment les deux mises en quarantaine. Le dernier relevé ne signale aucune exécution de la menace. Les événements identifient le conteneur sans désigner de fichier interne.
+
+Le SHA-256 du ZIP de la [compilation](https://github.com/DeadneM/Darksiders-Genesis-Enhanced-PC-Mod/actions/runs/49410642810) était `FA5EF7A9754FA7856AD8B9E9328749F7FC3081C6230A97F5C3283A638817905E` lors de la livraison. Les fichiers en quarantaine n’ont pas été relus. L’analyse ciblée du ZIP complet n’a rien détecté. Comme il contenait les mêmes binaires à la livraison, suspendre les deux distributions dans l’attente d’un [examen par Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission). Aucun faux positif confirmé.
 
 ## Observation
 

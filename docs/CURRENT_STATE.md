@@ -1,3 +1,7 @@
+# 15 décembre 2026 — essais V1.203 suspendus
+
+Microsoft Defender a mis en quarantaine le ZIP téléchargé et la copie du dépôt local. La V1.202 reste installée et correspond aux fichiers vérifiés avant livraison. [Constat et limites](V1_203_HDR_PAUSE_FADE.md#alerte-defender).
+
 # V1.203 — fermeture de la pause en HDR
 
 Le joueur valide le retour du HDR en V1.202. Le journal confirme le démarrage HDR10 en mode flip. La vidéo montre un résidu à la fermeture de la pause. La V1.203 modifie uniquement le traitement de cette transition en HDR. [Détails et limites](V1_203_HDR_PAUSE_FADE.md).

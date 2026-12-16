@@ -7122,3 +7122,7 @@ Le journal V1.201 montre une présentation classique malgré le passage au tampo
 # V1.203
 
 En V1.202 le joueur confirme le retour du HDR. Le journal indique 172 ms d’attente, RGB10A2 dès la création, signal accepté et rendu actif. À la fermeture de la pause, la vidéo montre une transition d’environ 570 ms et des traces de texte. [Fondu du panneau et tests de la reprise](V1_203_HDR_PAUSE_FADE.md).
+
+Le 15 décembre 2026, Defender signale le ZIP V1.203 sur deux copies et les place en quarantaine. Le contrôle des fichiers installés confirme la V1.202. Le correctif de fermeture reste en attente de validation. [Détails de l’alerte](V1_203_HDR_PAUSE_FADE.md#alerte-defender).
+
+Le 16 décembre, retrait du seul ZIP V1.203 de la liste des mises à jour bêta. Les sources et l’historique sont conservés. Le retrait laisse la V1.202 en tête du catalogue.

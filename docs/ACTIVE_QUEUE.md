@@ -1,4 +1,8 @@
-# V1.203 — fermeture de la pause en HDR
+# 15 décembre 2026 — priorité à la sécurité
+
+Suspendre les essais et la diffusion des deux ZIP V1.203 dans l’attente d’un examen de [l’alerte Defender](V1_203_HDR_PAUSE_FADE.md#alerte-defender). Conserver la quarantaine et les protections du poste.
+
+# V1.203 — test différé de la fermeture de la pause en HDR
 
 Fermer la pause devant un décor clair puis recommencer depuis les cœurs. Vérifier la continuité du décor et du HUD et rouvrir aussitôt la pause. [Procédure](V1_203_HDR_PAUSE_FADE.md).
 

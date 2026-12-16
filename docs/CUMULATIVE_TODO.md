@@ -1,5 +1,8 @@
 ## V1.203 — fermeture de la pause en HDR
 
+- [x] Vérifier les mises en quarantaine et les empreintes des fichiers V1.202 installés.
+- [ ] Obtenir un verdict sur le ZIP V1.203 avant toute reprise des essais. [Alerte Defender](V1_203_HDR_PAUSE_FADE.md#alerte-defender).
+
 - [x] Confirmer le retour du HDR10 en V1.202 et repérer le retour du fond noir dans la vidéo.
 - [ ] Valider la transition sans silhouettes, rectangle tardif ou disparition du HUD. [Test V1.203](V1_203_HDR_PAUSE_FADE.md).
 
