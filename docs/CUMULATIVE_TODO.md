@@ -2,6 +2,7 @@
 
 - [x] Mesurer la largeur et le déplacement du trait sur les trois fermetures de la V1.205.
 - [x] Ajouter les cas de bords irréguliers, d’interruption et d’icône claire au test de composition.
+- [x] Vérifier les 88 tests Windows, le contenu du ZIP, les empreintes et les analyses locales de la V1.206.
 - [ ] Vérifier la fermeture de la pause et des cœurs sur fond clair, le HUD et la réouverture rapide. [Protocole](V1_206_HDR_PAUSE_RIM.md).
 
 ## V1.205 — ombre à la fermeture des menus HDR

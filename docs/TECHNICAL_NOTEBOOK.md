@@ -7144,3 +7144,5 @@ La compilation 49904457942 a réussi les 88 tests Windows. Les quatre empreintes
 # V1.206
 
 Dans la vidéo du 18 décembre, le trait accompagne le bord droit sur environ 20 pixels et mesure généralement 3 à 4 pixels à 1440p. Le contrôle de la V1.205 s’arrêtait au premier voisin. La [V1.206](V1_206_HDR_PAUSE_RIM.md) vérifie jusqu’à quatre voisins supplémentaires sur un bord continu, uniquement pendant la sortie de pause HDR.
+
+La compilation 50363870475 a réussi les 88 tests Windows. Les quatre empreintes correspondent et les quatre analyses locales Defender du 18 décembre sont sans détection.
