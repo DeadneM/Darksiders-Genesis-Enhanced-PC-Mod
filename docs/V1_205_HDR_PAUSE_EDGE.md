@@ -25,6 +25,10 @@ Le test de composition D3D11 vérifie en HDR10 et scRGB les deux derniers niveau
 
 Les quatre empreintes correspondent au journal de compilation. Microsoft Defender, signatures 1.467.24.0 et protection en temps réel active, a indiqué « found no threats » avec un code nul pour chacun des quatre fichiers. Ce contrôle porte sur la V1.205. Le ZIP livré est celui d’origine, avec uniquement les deux modules x64 à sa racine. Aucune installation ni validation visuelle de cette version.
 
+## Retour du 18 décembre
+
+Les deux empreintes du jeu correspondent à la V1.205. Le journal de 19 h 22 confirme le démarrage HDR10 et la préparation du shader. La vidéo de 19 h 24 montre un trait sombre qui accompagne la fermeture de la pause à trois reprises. [Mesures et suite](V1_206_HDR_PAUSE_RIM.md).
+
 ## Essai et retour
 
 Avec le profil habituel, fermer la pause puis les cœurs devant le même décor clair. Le cadre doit disparaître sans emporter d’icône du HUD. Rouvrir immédiatement la pause et vérifier que le panneau est complet. En cas de retour du défaut, distinguer la persistance du panneau entier de celle de son contour avant toute autre modification.

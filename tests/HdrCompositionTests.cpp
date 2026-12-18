@@ -258,6 +258,26 @@ void Run(){
         exitWindow.Observe(false,1700);
         Check(at(exitShader.Get(),exitWindow.Release(2250))==scene,"solid black tail stays clear after 550 ms");
         exitWindow.Reset();
+        // A tapered border reaches the upper probe on the right, the lower
+        // one on the left. Its outer columns outlive the panel art on exit.
+        layer.fill({});
+        drawPanel();
+        for(UINT n=1;n<=6;++n){
+            for(UINT row=0;row<Side;++row){
+                if(row<=18)layer[row*Side+21+n]=matte;
+                if(row>=14)layer[row*Side+11-n]=matte;
+            }
+            for(UINT col:{11-n,21+n}){
+                const auto original=at(sceneShader.Get(),1,col);
+                Check(original[0]<scene[0],"edge darkens the scene before release");
+                Check(at(exitShader.Get(),0,col)==original,"open menu keeps both tapered edges");
+                Check(at(exitShader.Get(),1,col)==(n<=5?scene:original),"clear only the connected five-texel rim");
+            }
+        }
+        layer[16*Side+23]={};
+        Check(at(exitShader.Get(),1,26)==at(sceneShader.Get(),1,26),"do not jump an interior gap to reach the panel");
+        layer[16*Side+6]={72,72,72,72};
+        Check(at(exitShader.Get(),1,6)==at(sceneShader.Get(),1,6),"bright HUD pixels survive on the extended rim");
         layer.fill({});
         for(UINT row=10;row<=22;++row)for(UINT col=10;col<=22;++col)layer[row*Side+col]=matte;
         Check(at(exitShader.Get(),1)==at(sceneShader.Get(),1),"a shorter black HUD block is not a pause panel");

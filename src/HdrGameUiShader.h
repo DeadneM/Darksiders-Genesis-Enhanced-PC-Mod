@@ -24,8 +24,25 @@ cbuffer SceneGlobals : register(b1) {
 float CoverageAt(float2 uv){
     return uiLayer.SampleLevel(uiSampler,uv,0).a;
 }
-float ColumnCoverage(float x){
-    return min(CoverageAt(float2(x,0.14)),CoverageAt(float2(x,0.86)));
+float2 ColumnProbes(float x){
+    return float2(CoverageAt(float2(x,0.14)),CoverageAt(float2(x,0.86)));
+}
+bool TouchesPausePanel(float2 uv,float floorAlpha){
+    const float2 probes=ColumnProbes(uv.x);
+    [branch] if(all(probes>floorAlpha))return true;
+
+    // The moving border can leave 3-4 more texels beyond the first one.
+    // Extend only on a tall edge. Never bridge a gap to a separate HUD mark.
+    const uint reach=any(probes>floorAlpha)?5u:1u;
+    uint width,height;
+    uiLayer.GetDimensions(width,height);
+    const float stepX=(uv.x<0.5?1.0:-1.0)/width;
+    [loop] for(uint i=1;i<=reach;++i){
+        const float x=uv.x+stepX*i;
+        if(CoverageAt(float2(x,uv.y))<=floorAlpha)return false;
+        if(all(ColumnProbes(x)>floorAlpha))return true;
+    }
+    return false;
 }
 float4 ReleasePauseMatte(float2 uv,float4 ui){
     // The menu art and glyphs fade to black before Slate drops their alpha.
@@ -40,14 +57,7 @@ float4 ReleasePauseMatte(float2 uv,float4 ui){
     if(ui.a<=floorAlpha || (backdrop.a>0.0 && any(backdrop.rgb>4.5/255.0)))return ui;
     const float center=min(CoverageAt(float2(0.41,0.35)),CoverageAt(float2(0.59,0.65)));
     if(center<=floorAlpha)return ui;
-    [branch] if(ColumnCoverage(uv.x)<=floorAlpha){
-        // A filtered edge can end just short of the two vertical probes.
-        // Include only a touching texel with a confirmed panel on its inside.
-        uint width,height;
-        uiLayer.GetDimensions(width,height);
-        const float inside=uv.x+(uv.x<0.5?1.0:-1.0)/width;
-        if(CoverageAt(float2(inside,uv.y))<=floorAlpha || ColumnCoverage(inside)<=floorAlpha)return ui;
-    }
+    if(!TouchesPausePanel(uv,floorAlpha))return ui;
 
     // Fade the panel as one layer. Keep bright foreground marks, including
     // antialiased HUD edges, using straight color only for the soft guard.

@@ -1,8 +1,14 @@
+## V1.206 — bord animé du menu
+
+- [x] Mesurer la largeur et le déplacement du trait sur les trois fermetures de la V1.205.
+- [x] Ajouter les cas de bords irréguliers, d’interruption et d’icône claire au test de composition.
+- [ ] Vérifier la fermeture de la pause et des cœurs sur fond clair, le HUD et la réouverture rapide. [Protocole](V1_206_HDR_PAUSE_RIM.md).
+
 ## V1.205 — ombre à la fermeture des menus HDR
 
 - [x] Relever le défaut résiduel en V1.204 et ajouter les cas de faible opacité et de bord discontinu au test de composition.
 - [x] Contrôler les 88 tests Windows, le contenu du ZIP, les empreintes et les analyses locales de la V1.205.
-- [ ] Vérifier en jeu la disparition du cadre et la réouverture rapide sans perte du HUD. [Protocole](V1_205_HDR_PAUSE_EDGE.md).
+- [x] Constater la persistance du trait dans la vidéo du 18 décembre. Reprendre le contrôle du HUD et de la réouverture en V1.206.
 
 ## V1.204 — contrôle du fondu HDR
 

@@ -7140,3 +7140,7 @@ Au contrôle suivant, les deux fichiers installés correspondent à la V1.204. L
 La couche BGRA8 de la V1.204 peut conserver deux niveaux d’opacité au-dessus du fond commun. Une colonne interrompue en haut ou en bas peut aussi échapper au filtre. La [V1.205](V1_205_HDR_PAUSE_EDGE.md) abaisse la tolérance à un demi-niveau et vérifie le texel contigu vers le centre si le panneau central est confirmé. Les fenêtres de 160 et 800 ms restent identiques. La cause exacte en jeu reste à confirmer.
 
 La compilation 49904457942 a réussi les 88 tests Windows. Les quatre empreintes correspondent et les quatre analyses locales Defender du 16 décembre sont sans détection. La V1.204 reste installée.
+
+# V1.206
+
+Dans la vidéo du 18 décembre, le trait accompagne le bord droit sur environ 20 pixels et mesure généralement 3 à 4 pixels à 1440p. Le contrôle de la V1.205 s’arrêtait au premier voisin. La [V1.206](V1_206_HDR_PAUSE_RIM.md) vérifie jusqu’à quatre voisins supplémentaires sur un bord continu, uniquement pendant la sortie de pause HDR.

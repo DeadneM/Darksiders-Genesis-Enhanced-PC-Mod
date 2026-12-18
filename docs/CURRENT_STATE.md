@@ -1,3 +1,7 @@
+# 18 décembre 2026 — V1.205 en jeu, V1.206 expérimentale
+
+La vidéo de la V1.205 montre trois fois un trait qui accompagne le panneau pendant sa disparition. La [V1.206](V1_206_HDR_PAUSE_RIM.md) vise uniquement ce bord. La V1.202 reste la référence du canal bêta. Aucun changement de profil ni installation.
+
 # 16 décembre 2026 — V1.204 en jeu, V1.205 expérimentale
 
 Le joueur juge le résultat de la V1.204 satisfaisant sauf un léger cadre noir à la fermeture du menu HDR. Le journal confirme le démarrage HDR10 et la préparation du correctif. La [V1.205](V1_205_HDR_PAUSE_EDGE.md) a passé les 88 tests Windows et quatre analyses Defender sans détection. L’effet visuel reste à confirmer. Aucune installation ni publication bêta.

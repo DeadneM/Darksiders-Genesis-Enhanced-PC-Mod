@@ -1,3 +1,7 @@
+# 18 décembre 2026 — essai V1.206
+
+Fermer la pause devant le ciel turquoise et vérifier que le trait disparaît avec le panneau. Vérifier le retour du HUD et rouvrir aussitôt la pause. La V1.205 reste disponible pour comparaison. [Repères vidéo et protocole](V1_206_HDR_PAUSE_RIM.md).
+
 # 16 décembre 2026 — essai V1.205
 
 Fermer la pause et les cœurs devant un décor clair, puis rouvrir aussitôt la pause. Vérifier la disparition du cadre léger, la présence du HUD et le retour immédiat du menu. Garder la V1.204 en secours et le catalogue bêta sur la V1.202. [Protocole](V1_205_HDR_PAUSE_EDGE.md).

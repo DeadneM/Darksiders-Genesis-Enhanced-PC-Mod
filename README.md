@@ -1,6 +1,6 @@
-# V1.205 — ombre à la fermeture des menus HDR
+# V1.206 — bord du menu pendant le fondu HDR
 
-**Essai sur debug, hors du canal bêta.** Après l’essai de la V1.204, un cadre très léger reste visible à la fermeture du menu du jeu. La V1.205 cible les dernières traces du panneau sans changer la durée du fondu ni les réglages. [Test et retour à la V1.204](docs/V1_205_HDR_PAUSE_EDGE.md).
+**Essai sur debug, hors du canal bêta.** La V1.206 cible la fine ligne verticale qui suit le bord de la pause à sa fermeture en HDR. Elle conserve le fondu et les réglages de la V1.205. [Test et retour à la V1.205](docs/V1_206_HDR_PAUSE_RIM.md).
 
 La V1.202 reste la référence du canal bêta. [Contrôles de la V1.204](docs/V1_204_HDR_PAUSE_REVIEW.md).
 
